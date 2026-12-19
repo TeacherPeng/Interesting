@@ -3,7 +3,7 @@ using System.Windows;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 
-namespace WeiDi.Game;
+namespace Claim.Game;
 
 /// <summary>
 /// 无窗口自检：用合成按键跑几段「画线 → 回框 → 填色 → 沿新边框走 → 再切入」，
@@ -510,7 +510,7 @@ internal static class SelfTest
     /// </summary>
     public static void Shot(string path, int stage)
     {
-        var view = new WeiDi.View.GameView
+        var view = new Claim.View.GameView
         {
             Width = 1000,
             Height = 1000,

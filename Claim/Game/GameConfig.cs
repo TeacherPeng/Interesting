@@ -1,4 +1,4 @@
-namespace WeiDi.Game;
+namespace Claim.Game;
 
 /// <summary>
 /// 全部可调参数集中在此，改这里就够了。

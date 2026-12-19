@@ -1,7 +1,7 @@
 using System.Windows;
 using System.Windows.Input;
 
-namespace WeiDi;
+namespace Claim;
 
 public partial class MainWindow : Window
 {

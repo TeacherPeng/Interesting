@@ -1,6 +1,6 @@
 using System.Windows;
 
-namespace WeiDi.Game;
+namespace Claim.Game;
 
 /// <summary>
 /// 空地的边界：一条闭合折线。开局就是正方形的四条边。

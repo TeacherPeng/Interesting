@@ -1,6 +1,6 @@
 using System.Windows;
 
-namespace WeiDi.Game;
+namespace Claim.Game;
 
 /// <summary>
 /// 场地就是 [0,S]×[0,S] 这个正方形：开局时它的四条边就是边框。

@@ -1,6 +1,6 @@
 using System.Windows;
 
-namespace WeiDi.Game;
+namespace Claim.Game;
 
 internal enum GameMode
 {

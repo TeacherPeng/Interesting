@@ -1,7 +1,7 @@
 using System.Windows;
 using System.Windows.Media;
 
-namespace WeiDi.Game;
+namespace Claim.Game;
 
 /// <summary>
 /// 已围色块：矢量多边形留作绘制（边界永远贴着 1px 轨迹，不糊），

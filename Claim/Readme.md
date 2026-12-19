@@ -34,26 +34,35 @@
 需要 .NET 11 SDK（目标框架 `net11.0-windows`，启用 WPF）。
 
 ```bash
-dotnet build WeiDi.csproj
+dotnet build Claim.csproj
 ```
 
 运行程序：
 
 ```bash
-dotnet bin/Debug/net11.0-windows/WeiDi.dll
+dotnet bin/Debug/net11.0-windows/Claim.dll
 ```
 
 带命令行参数的两个离线模式（不打开窗口，跑完自动退出）：
 
 ```bash
 # 无窗口规则自检，结果写入 bin/Debug/net11.0-windows/_selftest.log
-dotnet bin/Debug/net11.0-windows/WeiDi.dll --selftest
+dotnet bin/Debug/net11.0-windows/Claim.dll --selftest
 
 # 离线渲染两张核对画面 _shot_1.png / _shot_2.png
-dotnet bin/Debug/net11.0-windows/WeiDi.dll --shot
+dotnet bin/Debug/net11.0-windows/Claim.dll --shot
 ```
 
 未捕获异常会追加到运行目录下的 `crash.log`。
+
+### 应用图标
+
+`Assets/Claim.png`（512px）和 `Assets/Claim.ico`（16–256 多尺寸）由 `Tools/make_icon.py` 生成，需要 Python 和 Pillow：
+
+```bash
+python Tools/make_icon.py                         # 重新生成到 Assets/
+python Tools/make_icon.py --preview preview.png   # 同时输出各尺寸对比预览图
+```
 
 ## 代码结构
 

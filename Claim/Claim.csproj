@@ -4,13 +4,18 @@
     <OutputType>WinExe</OutputType>
     <TargetFramework>net11.0-windows</TargetFramework>
     <UseWPF>true</UseWPF>
-    <AssemblyName>WeiDi</AssemblyName>
-    <RootNamespace>WeiDi</RootNamespace>
+    <AssemblyName>Claim</AssemblyName>
+    <RootNamespace>Claim</RootNamespace>
     <Nullable>enable</Nullable>
     <LangVersion>latest</LangVersion>
     <ImplicitUsings>enable</ImplicitUsings>
-    <ApplicationIcon></ApplicationIcon>
+    <ApplicationIcon>Assets\Claim.ico</ApplicationIcon>
     <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
   </PropertyGroup>
+
+  <ItemGroup>
+    <Resource Include="Assets\Claim.ico" />
+    <Resource Include="Assets\Claim.png" />
+  </ItemGroup>
 
 </Project>

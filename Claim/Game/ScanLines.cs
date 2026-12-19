@@ -1,6 +1,6 @@
 using System.Windows;
 
-namespace WeiDi.Game;
+namespace Claim.Game;
 
 /// <summary>
 /// 边框内扫动的 5 根扫描线。它们共用同一个运动中的交叉点（枢纽 hub），

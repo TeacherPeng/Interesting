@@ -1,7 +1,7 @@
 using System.Windows;
 using System.Windows.Media;
 
-namespace WeiDi.View;
+namespace Claim.View;
 
 /// <summary>配色：深底、细线、单色高亮。</summary>
 internal static class Palette

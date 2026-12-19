@@ -3,9 +3,9 @@ using System.Globalization;
 using System.Windows;
 using System.Windows.Input;
 using System.Windows.Media;
-using WeiDi.Game;
+using Claim.Game;
 
-namespace WeiDi.View;
+namespace Claim.View;
 
 /// <summary>
 /// 全部画面都由这里一次 OnRender 画完：场地、已围色块、1px 边框、1px 轨迹、圆点、HUD。

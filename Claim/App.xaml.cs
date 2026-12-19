@@ -1,7 +1,7 @@
 using System.IO;
 using System.Windows;
 
-namespace WeiDi;
+namespace Claim;
 
 public partial class App : Application
 {

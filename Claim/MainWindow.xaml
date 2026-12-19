@@ -1,10 +1,11 @@
-<Window x:Class="WeiDi.MainWindow"
+<Window x:Class="Claim.MainWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        xmlns:v="clr-namespace:WeiDi.View"
+        xmlns:v="clr-namespace:Claim.View"
         Title="围地"
         Width="1000" Height="1040"
         MinWidth="640" MinHeight="680"
+        Icon="pack://application:,,,/Assets/Claim.ico"
         Background="#0A0D12"
         WindowStartupLocation="CenterScreen">
     <Grid>
