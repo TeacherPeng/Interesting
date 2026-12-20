@@ -8,4 +8,4 @@ Dictation项目是为了孩子中考而写的一个C#(.Net 10)版本的英语单
 
 Claim是一个用WorkBuddy生成的C#(.Net 10)版本的圈地游戏，项目中用Copilot生成了一个html5的版本，放置在html文件夹中。
 
-
+发现CreatePicture和Claim可以用来测试AI的创造性和智能，转成html5是为了方便AI使用。
