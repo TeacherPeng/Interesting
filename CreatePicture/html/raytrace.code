@@ -1,0 +1,102 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Code Width="1024" Height="1024">
+  <C><![CDATA[// 迷你光线追踪：棋盘地面上的三个镜面球，带阴影、高光、反射和 2x2 抗锯齿
+const SPH = [
+  { x: 0.0,  y: 1.0, z: 0.0,  r: 1.0, col: [0.95, 0.22, 0.18], refl: 0.35 },
+  { x: -2.2, y: 0.7, z: 0.9,  r: 0.7, col: [0.18, 0.62, 0.95], refl: 0.25 },
+  { x: 1.8,  y: 0.6, z: -1.0, r: 0.6, col: [0.95, 0.80, 0.20], refl: 0.55 }
+];
+// 指向光源的单位向量
+const LL = Math.hypot(-0.5, 0.9, -0.45);
+const LX = -0.5 / LL, LY = 0.9 / LL, LZ = -0.45 / LL;
+
+function occluded(ox, oy, oz) {
+  for (const s of SPH) {
+    const lx = ox - s.x, ly = oy - s.y, lz = oz - s.z;
+    const b = lx * LX + ly * LY + lz * LZ;
+    const h = b * b - (lx * lx + ly * ly + lz * lz - s.r * s.r);
+    if (h > 0 && -b - Math.sqrt(h) > 1e-3) return true;
+  }
+  return false;
+}
+
+function trace(ox, oy, oz, dx, dy, dz, depth) {
+  let tmin = 1e9, id = -1;
+  if (dy < -1e-4) {
+    const t = -oy / dy;
+    if (t > 1e-3) { tmin = t; id = 0; }
+  }
+  for (let i = 0; i < SPH.length; i++) {
+    const s = SPH[i];
+    const lx = ox - s.x, ly = oy - s.y, lz = oz - s.z;
+    const b = lx * dx + ly * dy + lz * dz;
+    const h = b * b - (lx * lx + ly * ly + lz * lz - s.r * s.r);
+    if (h > 0) {
+      const t = -b - Math.sqrt(h);
+      if (t > 1e-3 && t < tmin) { tmin = t; id = i + 1; }
+    }
+  }
+  // 天空
+  const k = 0.5 * (dy + 1);
+  const sun = Math.pow(Math.max(0, dx * LX + dy * LY + dz * LZ), 300) * 2;
+  const sr = 1.0 - 0.65 * k + sun, sg = 0.93 - 0.4 * k + sun, sb = 0.85 + 0.12 * k + sun * 0.8;
+  if (id < 0) return [sr, sg, sb];
+
+  const px = ox + dx * tmin, py = oy + dy * tmin, pz = oz + dz * tmin;
+  let nx = 0, ny = 1, nz = 0, cr, cg, cb, refl;
+  if (id === 0) {
+    const chk = (Math.floor(px) + Math.floor(pz)) & 1;
+    cr = cg = cb = chk ? 0.88 : 0.14;
+    refl = 0.22;
+  } else {
+    const s = SPH[id - 1];
+    nx = (px - s.x) / s.r; ny = (py - s.y) / s.r; nz = (pz - s.z) / s.r;
+    cr = s.col[0]; cg = s.col[1]; cb = s.col[2];
+    refl = s.refl;
+  }
+  const dn = dx * nx + dy * ny + dz * nz;
+  const rx = dx - 2 * dn * nx, ry = dy - 2 * dn * ny, rz = dz - 2 * dn * nz;
+  const qx = px + nx * 1e-3, qy = py + ny * 1e-3, qz = pz + nz * 1e-3;
+  const lit = occluded(qx, qy, qz) ? 0 : 1;
+  const light = 0.22 + 0.85 * lit * Math.max(0, nx * LX + ny * LY + nz * LZ);
+  const spec = lit * Math.pow(Math.max(0, rx * LX + ry * LY + rz * LZ), 70) * (id === 0 ? 0.2 : 0.9);
+  let r = cr * light + spec, g = cg * light + spec, b = cb * light + spec;
+  if (depth < 3) {
+    const c = trace(qx, qy, qz, rx, ry, rz, depth + 1);
+    r = r * (1 - refl) + c[0] * refl;
+    g = g * (1 - refl) + c[1] * refl;
+    b = b * (1 - refl) + c[2] * refl;
+  }
+  if (id === 0) {               // 远处的地面融进天空
+    const f = Math.exp(-tmin * 0.035);
+    r = sr + (r - sr) * f; g = sg + (g - sg) * f; b = sb + (b - sb) * f;
+  }
+  return [r, g, b];
+}
+
+const col = [0, 0, 0];
+let lastX = -1, lastY = -1;
+function shade(x, y) {
+  if (x === lastX && y === lastY) return col;
+  lastX = x; lastY = y;
+  let r = 0, g = 0, b = 0;
+  for (let j = 0; j < 2; j++) {
+    for (let i = 0; i < 2; i++) {
+      const u = (x + 0.25 + i * 0.5 - W / 2) / H;
+      const v = (H / 2 - (y + 0.25 + j * 0.5)) / H;
+      const dx = u * 1.15, dy = v * 1.15 - 0.2, dz = 1;
+      const l = Math.hypot(dx, dy, dz);
+      const c = trace(0, 1.9, -5.6, dx / l, dy / l, dz / l, 0);
+      r += c[0]; g += c[1]; b += c[2];
+    }
+  }
+  // 伽马校正
+  col[0] = 255 * Math.sqrt(Math.min(1, r / 4));
+  col[1] = 255 * Math.sqrt(Math.min(1, g / 4));
+  col[2] = 255 * Math.sqrt(Math.min(1, b / 4));
+  return col;
+}]]></C>
+  <R><![CDATA[return shade(x, y)[0];]]></R>
+  <G><![CDATA[return shade(x, y)[1];]]></G>
+  <B><![CDATA[return shade(x, y)[2];]]></B>
+</Code>

@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Code Width="800" Height="800">
+  <C><![CDATA[// 双旋臂星系；星点由坐标生成，每次绘制均可复现。
+const hash = (x, y) => {
+  const n = Math.sin(x * 127.1 + y * 311.7) * 43758.5453;
+  return n - Math.floor(n);
+};
+function scene(x, y) {
+  const px = (x / W - 0.5) * 2;
+  const py = (y / H - 0.5) * 2;
+  const a = -0.5, ca = Math.cos(a), sa = Math.sin(a);
+  const dx = px * ca - py * sa;
+  const dy = (px * sa + py * ca) / 0.65;
+  const r = Math.sqrt(dx * dx + dy * dy);
+  const theta = Math.atan2(dy, dx);
+  const arm = Math.pow(Math.max(0, 0.5 + 0.5 * Math.cos(2 * theta - 8 * r)), 4);
+  const haze = Math.exp(-r * 3.2);
+  const arms = arm * Math.exp(-r * 2.3) * (1 - Math.exp(-r * 12));
+  const core = Math.exp(-r * r * 55);
+  const dust = 0.7 + 0.3 * Math.sin(dx * 35 + Math.sin(dy * 22)) * Math.sin(dy * 31);
+  let red = 5 + haze * 58 + arms * 170 * dust + core * 150;
+  let green = 5 + haze * 35 + arms * 72 * dust + core * 162;
+  let blue = 19 + haze * 87 + arms * 190 * dust + core * 130;
+  const cx = Math.floor(x / 4), cy = Math.floor(y / 4);
+  const star = hash(cx, cy);
+  if (star > 0.985) {
+    const sx = (cx + hash(cx + 15, cy)) * 4;
+    const sy = (cy + hash(cx, cy + 29)) * 4;
+    const d = Math.hypot(x - sx, y - sy);
+    const brightness = Math.max(0, 1 - d / (star > 0.998 ? 3.5 : 1.7));
+    red += 220 * brightness;
+    green += 220 * brightness;
+    blue += 240 * brightness;
+  }
+  return [red, green, blue];
+}
+let lastX = -1, lastY = -1, pixel;
+function channel(x, y, i) {
+  if (x !== lastX || y !== lastY) {
+    pixel = scene(x, y);
+    lastX = x; lastY = y;
+  }
+  return pixel[i];
+}]]></C>
+  <R><![CDATA[return channel(x, y, 0);]]></R>
+  <G><![CDATA[return channel(x, y, 1);]]></G>
+  <B><![CDATA[return channel(x, y, 2);]]></B>
+</Code>

@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Code Width="1024" Height="1024">
+  <C><![CDATA[// Julia 集：z -> z*z + c，平滑着色
+const MAXI = 400;
+const CR = -0.8, CI = 0.156;
+const TAU = Math.PI * 2;
+const col = [0, 0, 0];
+let lastX = -1, lastY = -1;
+
+// 每个像素只算一次，R/G/B 三个通道共用结果
+function shade(x, y) {
+  if (x === lastX && y === lastY) return col;
+  lastX = x; lastY = y;
+  const scale = 3.3 / W;
+  let zr = (x - W / 2) * scale, zi = (y - H / 2) * scale;
+  let r2 = zr * zr + zi * zi, i = 0;
+  while (i < MAXI && r2 < 256) {
+    const t = zr * zr - zi * zi + CR;
+    zi = 2 * zr * zi + CI;
+    zr = t;
+    r2 = zr * zr + zi * zi;
+    i++;
+  }
+  if (i >= MAXI) {
+    col[0] = 4; col[1] = 2; col[2] = 14;
+    return col;
+  }
+  const s = i + 1 - Math.log2(Math.log(r2) / 2);   // 平滑迭代次数
+  const t = Math.log(1 + s) * 0.42;
+  const glow = 1 - Math.exp(-s * 0.09);
+  col[0] = 255 * glow * (0.5 + 0.5 * Math.cos(TAU * (t + 0.02)));
+  col[1] = 255 * glow * (0.5 + 0.5 * Math.cos(TAU * (t + 0.14)));
+  col[2] = 255 * glow * (0.5 + 0.5 * Math.cos(TAU * (t + 0.30)));
+  return col;
+}]]></C>
+  <R><![CDATA[return shade(x, y)[0];]]></R>
+  <G><![CDATA[return shade(x, y)[1];]]></G>
+  <B><![CDATA[return shade(x, y)[2];]]></B>
+</Code>

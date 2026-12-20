@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Code Width="1024" Height="1024">
+  <C><![CDATA[// 旋涡星系：对数螺旋臂 + 分形噪声尘埃带 + 粉色星云 + 背景星点
+const fract = v => v - Math.floor(v);
+const hash2 = (a, b) => fract(Math.sin(a * 12.9898 + b * 78.233) * 43758.5453);
+function vnoise(x, y) {
+  const ix = Math.floor(x), iy = Math.floor(y);
+  const fx = x - ix, fy = y - iy;
+  const ux = fx * fx * (3 - 2 * fx), uy = fy * fy * (3 - 2 * fy);
+  const a = hash2(ix, iy), b = hash2(ix + 1, iy);
+  const c = hash2(ix, iy + 1), d = hash2(ix + 1, iy + 1);
+  return a + (b - a) * ux + (c - a) * uy + (a - b - c + d) * ux * uy;
+}
+function fbm(x, y) {
+  let s = 0, a = 0.5;
+  for (let o = 0; o < 5; o++) { s += a * vnoise(x, y); x = x * 2.02 + 11.3; y = y * 2.02 + 4.7; a *= 0.5; }
+  return s;
+}
+const CA = Math.cos(0.45), SA = Math.sin(0.45);
+
+const col = [0, 0, 0];
+let lastX = -1, lastY = -1;
+function shade(x, y) {
+  if (x === lastX && y === lastY) return col;
+  lastX = x; lastY = y;
+  const u = (x - W / 2) / (W / 2), v = (y - H / 2) / (W / 2);
+  // 旋转并压扁，得到一个倾斜的星系盘
+  const p = u * CA + v * SA, q = (-u * SA + v * CA) / 0.6;
+  const r = Math.hypot(p, q) + 1e-6, th = Math.atan2(q, p);
+  const n = fbm(p * 6 + 3.1, q * 6 + 7.7);
+  let arm = 0.5 + 0.5 * Math.cos(2 * (th - 3.2 * Math.log(r + 0.04)) + (n - 0.5) * 3);
+  arm = Math.pow(arm, 2.4);
+  const disk = Math.exp(-r * 2.8) * Math.min(1, r * 9);
+  const dust = fbm(p * 15 + 9, q * 15 + 2);
+  const armI = disk * arm * (0.4 + 1.2 * n) * 3.2 * (1 - 0.75 * Math.max(0, dust - 0.42) * 3);
+  const core = Math.exp(-r * r * 70) * 1.6 + 0.5 * Math.exp(-r * 8);
+  const neb = arm * disk * Math.max(0, fbm(p * 24 + 40, q * 24 + 13) - 0.56) * 22;
+  let R = core * 1.0 + armI * 0.42 + neb * 1.0 + 0.012;
+  let G = core * 0.82 + armI * 0.58 + neb * 0.22 + 0.012;
+  let B = core * 0.55 + armI * 1.0 + neb * 0.45 + 0.03;
+  // 背景星点，少数带颜色
+  const h = hash2(x + 0.5, y + 0.5);
+  if (h > 0.997) {
+    const s = Math.pow((h - 0.997) / 0.003, 5) * 3 + 0.15;
+    const tint = hash2(y + 9.5, x + 2.5);
+    R += s * (0.8 + 0.4 * tint); G += s * 0.9; B += s * (1.2 - 0.4 * tint);
+  }
+  // 曝光映射，避免核心过曝成一片死白
+  col[0] = 255 * (1 - Math.exp(-R * 1.7));
+  col[1] = 255 * (1 - Math.exp(-G * 1.7));
+  col[2] = 255 * (1 - Math.exp(-B * 1.7));
+  return col;
+}]]></C>
+  <R><![CDATA[return shade(x, y)[0];]]></R>
+  <G><![CDATA[return shade(x, y)[1];]]></G>
+  <B><![CDATA[return shade(x, y)[2];]]></B>
+</Code>

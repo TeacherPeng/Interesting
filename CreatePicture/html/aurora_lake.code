@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Code Width="960" Height="640">
+  <C><![CDATA[// 极光、群山与湖面；坐标归一化后也可调整画布尺寸。
+const smooth = (a, b, v) => {
+  const t = Math.max(0, Math.min(1, (v - a) / (b - a)));
+  return t * t * (3 - 2 * t);
+};
+const blend = (a, b, t) => a.map((v, i) => v * (1 - t) + b[i] * t);
+const hash = (x, y) => {
+  const n = Math.sin(x * 127.1 + y * 311.7) * 43758.5453;
+  return n - Math.floor(n);
+};
+function sky(u, v) {
+  let c = blend([7, 12, 39], [36, 62, 92], smooth(0, 0.62, v));
+  const ribbon = 0.25 + 0.055 * Math.sin(u * 8) + 0.025 * Math.sin(u * 19);
+  const glow = Math.exp(-Math.pow((v - ribbon) / 0.095, 2));
+  const folds = 0.5 + 0.5 * Math.sin(u * 45 + Math.sin(u * 13) * 3);
+  c = blend(c, [33, 202, 148], glow * (0.25 + 0.45 * folds));
+  const ribbon2 = 0.17 + 0.04 * Math.sin(u * 10 + 1);
+  const purple = Math.exp(-Math.pow((v - ribbon2) / 0.045, 2));
+  c = blend(c, [137, 83, 186], purple * 0.34);
+  const gx = Math.floor(u * 240), gy = Math.floor(v * 160);
+  const star = hash(gx, gy) > 0.991 ? 0.65 : 0;
+  return blend(c, [224, 240, 255], star * (1 - smooth(0.35, 0.62, v)));
+}
+function mountain(u) {
+  return 0.53 - 0.085 * Math.abs(Math.sin(u * 9 + 0.6))
+    - 0.045 * Math.abs(Math.sin(u * 21 - 0.7))
+    - 0.02 * Math.abs(Math.sin(u * 43));
+}
+function scene(x, y) {
+  const u = x / W, v = y / H, horizon = 0.56;
+  const reflection = v > horizon;
+  const ripple = reflection ? 0.004 * Math.sin(v * 380 + u * 35) : 0;
+  const sv = reflection ? 2 * horizon - v : v;
+  let c = sky(u + ripple, Math.max(0, sv));
+  if (sv > mountain(u + ripple)) {
+    c = blend([13, 23, 40], [34, 47, 63], smooth(0.38, horizon, sv));
+    const ridge = mountain(u + ripple);
+    if (sv < ridge + 0.008 && ridge < 0.43) c = [111, 139, 151];
+  }
+  if (reflection) {
+    c = blend(c, [5, 23, 37], 0.38 + 0.35 * smooth(horizon, 1, v));
+    const line = Math.pow(Math.max(0, Math.sin(v * 520 + Math.sin(u * 18) * 2)), 18);
+    c = blend(c, [115, 201, 188], line * 0.12 * (1 - (v - horizon)));
+  }
+  const shore = 0.89 + 0.025 * Math.sin(u * 15) + 0.015 * Math.sin(u * 39);
+  if (v > shore) c = [5, 14, 22];
+  return c;
+}
+let lastX = -1, lastY = -1, pixel;
+function channel(x, y, i) {
+  if (x !== lastX || y !== lastY) {
+    pixel = scene(x, y);
+    lastX = x; lastY = y;
+  }
+  return pixel[i];
+}]]></C>
+  <R><![CDATA[return channel(x, y, 0);]]></R>
+  <G><![CDATA[return channel(x, y, 1);]]></G>
+  <B><![CDATA[return channel(x, y, 2);]]></B>
+</Code>

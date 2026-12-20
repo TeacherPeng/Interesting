@@ -1,0 +1,89 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Code Width="1024" Height="1024">
+  <C><![CDATA[// 湖畔日落：渐变天空 + 分形噪声群山 + 水面倒影
+const fract = v => v - Math.floor(v);
+const hash = n => fract(Math.sin(n * 127.1 + 311.7) * 43758.5453);
+const hash2 = (a, b) => fract(Math.sin(a * 12.9898 + b * 78.233) * 43758.5453);
+const noise = x => {
+  const i = Math.floor(x), f = x - i, u = f * f * (3 - 2 * f);
+  return hash(i) * (1 - u) + hash(i + 1) * u;
+};
+const fbm = x => {
+  let s = 0, a = 0.5;
+  for (let o = 0; o < 7; o++) { s += a * noise(x); x *= 2.03; a *= 0.5; }
+  return s;
+};
+const mix = (a, b, t) => a + (b - a) * t;
+
+const HZ = Math.floor(H * 0.64);            // 地平线
+const SUNX = W * 0.5, SUNY = HZ - H * 0.085, SUNR = H * 0.06;
+
+// 预先算好四层山脊线，越靠前越矮、越暗
+const LAYERS = 4;
+const ridge = [];
+for (let k = 0; k < LAYERS; k++) {
+  const r = new Float32Array(W);
+  for (let x = 0; x < W; x++) {
+    r[x] = HZ - (0.34 - 0.07 * k) * H * fbm(x / W * (2.2 + k * 1.4) + k * 17.3);
+  }
+  ridge.push(r);
+}
+const FAR = [150, 88, 112], NEAR = [22, 14, 38];
+
+const tmp = [0, 0, 0];
+function scene(x, y) {
+  // 天空
+  const t = Math.max(0, y / HZ);
+  let r, g, b;
+  if (t < 0.55) {
+    const u = t / 0.55;
+    r = mix(18, 125, u); g = mix(22, 62, u); b = mix(72, 125, u);
+  } else {
+    const u = (t - 0.55) / 0.45;
+    r = mix(125, 255, u); g = mix(62, 150, u); b = mix(125, 70, u);
+  }
+  // 星星
+  if (t < 0.5) {
+    const h = hash2(x, Math.floor(y));
+    if (h > 0.9985) { const s = 220 * (1 - t * 2); r += s; g += s; b += s; }
+  }
+  // 太阳与光晕
+  const d = Math.hypot(x - SUNX, y - SUNY);
+  if (d < SUNR) { r = 255; g = 242; b = 205; }
+  const glow = Math.exp(-Math.max(0, d - SUNR) / (H * 0.11));
+  r += 150 * glow; g += 95 * glow; b += 35 * glow;
+  // 群山
+  for (let k = 0; k < LAYERS; k++) {
+    if (y >= ridge[k][x]) {
+      const u = k / (LAYERS - 1);
+      r = mix(FAR[0], NEAR[0], u); g = mix(FAR[1], NEAR[1], u); b = mix(FAR[2], NEAR[2], u);
+    }
+  }
+  tmp[0] = r; tmp[1] = g; tmp[2] = b;
+  return tmp;
+}
+
+const col = [0, 0, 0];
+let lastX = -1, lastY = -1;
+function shade(x, y) {
+  if (x === lastX && y === lastY) return col;
+  lastX = x; lastY = y;
+  if (y < HZ) {
+    const c = scene(x, y);
+    col[0] = c[0]; col[1] = c[1]; col[2] = c[2];
+  } else {
+    // 水面：把上半部分镜像过来，加上随距离变大的波纹
+    const d = y - HZ;
+    const wave = Math.sin(d * 0.9 + Math.sin(x * 0.013) * 3) * Math.sin(d * 0.11 + x * 0.021);
+    let xs = Math.round(x + wave * (2 + d * 0.09));
+    xs = Math.max(0, Math.min(W - 1, xs));
+    const c = scene(xs, HZ - 1 - d * 1.5);
+    const dim = 0.82 - 0.25 * d / (H - HZ);
+    col[0] = c[0] * dim; col[1] = c[1] * dim + 4; col[2] = c[2] * dim + 14;
+  }
+  return col;
+}]]></C>
+  <R><![CDATA[return shade(x, y)[0];]]></R>
+  <G><![CDATA[return shade(x, y)[1];]]></G>
+  <B><![CDATA[return shade(x, y)[2];]]></B>
+</Code>

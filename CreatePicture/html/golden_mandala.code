@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Code Width="800" Height="800">
+  <C><![CDATA[// 极坐标中的花瓣、同心圆与细点组成金色曼陀罗。
+const line = (distance, width) => Math.exp(-Math.pow(distance / width, 2));
+const clamp = v => Math.max(0, Math.min(1, v));
+function scene(x, y) {
+  const px = (x - W / 2) / Math.min(W, H) * 2;
+  const py = (y - H / 2) / Math.min(W, H) * 2;
+  const r = Math.hypot(px, py);
+  const t = Math.atan2(py, px);
+  const vignette = clamp(r / 1.35);
+  let red = 17 - 9 * vignette;
+  let green = 24 - 14 * vignette;
+  let blue = 41 - 20 * vignette;
+  const petal1 = line(r - (0.31 + 0.13 * Math.cos(12 * t)), 0.004);
+  const petal2 = line(r - (0.52 + 0.12 * Math.cos(12 * t)), 0.004);
+  const petal3 = line(r - (0.70 + 0.07 * Math.cos(24 * t)), 0.003);
+  const rings = [0.12, 0.19, 0.46, 0.66, 0.79, 0.82]
+    .reduce((sum, radius) => sum + line(r - radius, 0.0025), 0);
+  const spokes = Math.pow(Math.abs(Math.cos(12 * t)), 100) *
+    (r > 0.20 && r < 0.79 ? 0.36 : 0);
+  const dots = line(r - 0.75, 0.007) * Math.pow(Math.max(0, Math.cos(48 * t)), 16);
+  const center = line(r - (0.06 + 0.035 * Math.cos(8 * t)), 0.004);
+  const ink = clamp(petal1 + petal2 + petal3 + rings * 0.65 + spokes + dots + center);
+  const glow = clamp((petal1 + petal2 + petal3) * 0.25 + line(r - 0.46, 0.02) * 0.09);
+  red += glow * 55 + ink * 225;
+  green += glow * 25 + ink * 163;
+  blue += glow * 5 + ink * 65;
+  return [red, green, blue];
+}
+let lastX = -1, lastY = -1, pixel;
+function channel(x, y, i) {
+  if (x !== lastX || y !== lastY) {
+    pixel = scene(x, y);
+    lastX = x; lastY = y;
+  }
+  return pixel[i];
+}]]></C>
+  <R><![CDATA[return channel(x, y, 0);]]></R>
+  <G><![CDATA[return channel(x, y, 1);]]></G>
+  <B><![CDATA[return channel(x, y, 2);]]></B>
+</Code>

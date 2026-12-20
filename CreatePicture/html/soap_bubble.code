@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Code Width="1024" Height="1024">
+  <C><![CDATA[// 肥皂泡：薄膜干涉。共享代码只放几个简写，全部计算都在 R/G/B 三个函数里。
+// 三个通道各自按自己的波长（红 650nm、绿 530nm、蓝 460nm）计算反射强度，
+// 同一处膜厚对三种波长的干涉结果不同，叠在一起就成了彩虹色。
+const sin = Math.sin;
+const cos = Math.cos;
+const exp = Math.exp;
+const _sq = x => x * x;]]></C>
+  <R><![CDATA[const u = (x - W / 2) / (W * 0.44), v = (y - H / 2) / (W * 0.44);
+const r2 = u * u + v * v;
+if (r2 > 1) return 16 + 30 * exp(-(r2 - 1) * 2.5);                // 背景
+const z = Math.sqrt(1 - r2);                                       // 球面朝向观察者的分量
+const swirl = sin(u * 3 + sin(v * 4 + u * 2) * 1.5) + cos(v * 3.5 - sin(u * 5) * 1.2);
+const d = (520 + 330 * v + 110 * swirl) / (0.45 + 0.55 * z);       // 膜厚 nm：下厚上薄，边缘斜入射更长
+const film = _sq(sin(Math.PI * 2 * 1.33 * d / 650));               // 红光 650nm 的干涉
+const rim = 0.3 + 0.7 * _sq(1 - z);                                // 边缘更亮
+const spot = exp(-(_sq(u + 0.38) + _sq(v + 0.42)) * 45) + 0.4 * exp(-(_sq(u - 0.45) + _sq(v - 0.5)) * 90);
+return 22 + 255 * (film * rim + spot);]]></R>
+  <G><![CDATA[const u = (x - W / 2) / (W * 0.44), v = (y - H / 2) / (W * 0.44);
+const r2 = u * u + v * v;
+if (r2 > 1) return 20 + 34 * exp(-(r2 - 1) * 2.5);
+const z = Math.sqrt(1 - r2);
+const swirl = sin(u * 3 + sin(v * 4 + u * 2) * 1.5) + cos(v * 3.5 - sin(u * 5) * 1.2);
+const d = (520 + 330 * v + 110 * swirl) / (0.45 + 0.55 * z);
+const film = _sq(sin(Math.PI * 2 * 1.33 * d / 530));               // 绿光 530nm 的干涉
+const rim = 0.3 + 0.7 * _sq(1 - z);
+const spot = exp(-(_sq(u + 0.38) + _sq(v + 0.42)) * 45) + 0.4 * exp(-(_sq(u - 0.45) + _sq(v - 0.5)) * 90);
+return 26 + 255 * (film * rim + spot);]]></G>
+  <B><![CDATA[const u = (x - W / 2) / (W * 0.44), v = (y - H / 2) / (W * 0.44);
+const r2 = u * u + v * v;
+if (r2 > 1) return 34 + 50 * exp(-(r2 - 1) * 2.5);
+const z = Math.sqrt(1 - r2);
+const swirl = sin(u * 3 + sin(v * 4 + u * 2) * 1.5) + cos(v * 3.5 - sin(u * 5) * 1.2);
+const d = (520 + 330 * v + 110 * swirl) / (0.45 + 0.55 * z);
+const film = _sq(sin(Math.PI * 2 * 1.33 * d / 460));               // 蓝光 460nm 的干涉
+const rim = 0.3 + 0.7 * _sq(1 - z);
+const spot = exp(-(_sq(u + 0.38) + _sq(v + 0.42)) * 45) + 0.4 * exp(-(_sq(u - 0.45) + _sq(v - 0.5)) * 90);
+return 40 + 255 * (film * rim + spot);]]></B>
+</Code>

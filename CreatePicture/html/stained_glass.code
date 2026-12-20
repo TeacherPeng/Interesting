@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Code Width="1024" Height="1024">
+  <C><![CDATA[// 彩色玻璃花窗：Voronoi 细胞 + 铅条描边，色相随半径旋转
+const fract = v => v - Math.floor(v);
+const hash2 = (a, b) => fract(Math.sin(a * 12.9898 + b * 78.233) * 43758.5453);
+const S = W / 14;                      // 细胞网格边长
+
+function hsv(h, s, v, out) {
+  for (let n = 0; n < 3; n++) {
+    const k = (5 - 2 * n + h * 6) % 6;
+    out[n] = 255 * (v - v * s * Math.max(0, Math.min(k, 4 - k, 1)));
+  }
+}
+
+const col = [0, 0, 0];
+let lastX = -1, lastY = -1;
+function shade(x, y) {
+  if (x === lastX && y === lastY) return col;
+  lastX = x; lastY = y;
+  const ci = Math.floor(x / S), cj = Math.floor(y / S);
+  let d1 = 1e9, d2 = 1e9, bx = 0, by = 0, bh = 0;
+  for (let j = cj - 2; j <= cj + 2; j++) {
+    for (let i = ci - 2; i <= ci + 2; i++) {
+      const fx = (i + 0.1 + 0.8 * hash2(i, j)) * S;
+      const fy = (j + 0.1 + 0.8 * hash2(j + 31.7, i + 5.3)) * S;
+      const d = Math.hypot(x - fx, y - fy);
+      if (d < d1) { d2 = d1; d1 = d; bx = fx; by = fy; bh = hash2(i + 7.1, j + 3.3); }
+      else if (d < d2) d2 = d;
+    }
+  }
+  // 细胞的颜色由它的中心决定：离画面中心越远，色相转得越多
+  const rc = Math.hypot(bx - W / 2, by - H / 2) / W;
+  const hue = fract(0.58 + rc * 1.5 + 0.14 * (bh - 0.5));
+  hsv(hue, 0.82, 0.62 + 0.38 * bh, col);
+  // 玻璃质感：中心更亮，外加细碎颗粒和一束从左上角来的光
+  const grain = 0.92 + 0.16 * hash2(Math.floor(x / 2), Math.floor(y / 2));
+  const bulge = 0.72 + 0.4 * Math.exp(-d1 / S * 1.6);
+  const beam = 0.8 + 0.35 * Math.exp(-Math.hypot(x - W * 0.3, y - H * 0.25) / (W * 0.45));
+  // 铅条：到最近两点距离相近处就是边界
+  const e = Math.min(1, Math.max(0, (d2 - d1 - 2.5) / 3));
+  const k = grain * bulge * beam * e * e * (3 - 2 * e);
+  col[0] = col[0] * k + 14; col[1] = col[1] * k + 12; col[2] = col[2] * k + 16;
+  return col;
+}]]></C>
+  <R><![CDATA[return shade(x, y)[0];]]></R>
+  <G><![CDATA[return shade(x, y)[1];]]></G>
+  <B><![CDATA[return shade(x, y)[2];]]></B>
+</Code>
