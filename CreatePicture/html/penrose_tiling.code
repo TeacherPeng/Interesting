@@ -1,0 +1,75 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Code Width="1024" Height="1024">
+  <C><![CDATA[// 彭罗斯菱形拼图（de Bruijn 五重网格法）：准晶体的数学。
+// 五个单位向量 e_j=(cos 2πj/5, sin 2πj/5) 满足 Σe_j=0。
+// 五族等距直线 p·e_j+γ ∈ ℤ 织成 pentagrid；每两条格线的交点对偶于
+// 一枚菱形：相交的两族 (r,q) 决定朝向，|r−q|=1 为胖菱形、=2 为瘦菱形，
+// 四角是交点周围四个网格胞的对偶顶点 V=Σk_j·e_j。
+// 共享代码一次性铺好整幅拼图，通道函数只做斜坐标查询——
+// 图案永不周期重复，却处处有序：这就是准晶体。
+const TAU = Math.PI * 2;
+const E = [0, 1, 2, 3, 4].map(j => [Math.cos(j * TAU / 5), Math.sin(j * TAU / 5)]);
+const GAMMA = 0.2;                               // 五族同偏移，Σγ=1 非奇异
+const S = Math.min(W, H) / 13;                   // 视野约 ±6.5 个网格单位
+const RANGE = 10;                                // 格线编号范围，覆盖整个画面
+
+// 预计算所有菱形：原点 O（一个角）与两族编号
+const rhombi = [];
+for (let r = 0; r < 5; r++) for (let q = r + 1; q < 5; q++) {
+  const det = E[r][0] * E[q][1] - E[r][1] * E[q][0];
+  for (let nr = -RANGE; nr <= RANGE; nr++) for (let nq = -RANGE; nq <= RANGE; nq++) {
+    const ur = nr - GAMMA, uq = nq - GAMMA;
+    const ix = (ur * E[q][1] - uq * E[r][1]) / det;   // 格线交点
+    const iy = (uq * E[r][0] - ur * E[q][0]) / det;
+    if (Math.hypot(ix, iy) > RANGE + 2) continue;
+    let vx = 0, vy = 0;
+    for (let j = 0; j < 5; j++) {
+      const kj = (j === r) ? nr : (j === q) ? nq
+        : Math.ceil(ix * E[j][0] + iy * E[j][1] + GAMMA - 1e-9);
+      vx += kj * E[j][0]; vy += kj * E[j][1];
+    }
+    // 只保留可能落入画面的菱形
+    if (Math.abs(vx) > W / (2 * S) + 2 || Math.abs(vy) > H / (2 * S) + 2) continue;
+    rhombi.push({ ox: vx, oy: vy, r, q, det });
+  }
+}
+
+const col = [0, 0, 0];
+let lx = -1, ly = -1;
+function shade(x, y) {
+  if (x === lx && y === ly) return col;
+  lx = x; ly = y;
+  const px = (x - W / 2) / S, py = (y - H / 2) / S;
+  let A = 0.5, B = 0.5, R = 0, Q = 1;
+  for (const { ox, oy, r, q, det } of rhombi) {
+    const wx = px - ox, wy = py - oy;
+    if (Math.abs(wx) > 2 || Math.abs(wy) > 2) continue;   // 快速剔除
+    const a = (wx * E[q][1] - wy * E[q][0]) / det;
+    if (a < 0 || a > 1) continue;
+    const b = (wy * E[r][0] - wx * E[r][1]) / det;
+    if (b < 0 || b > 1) continue;
+    A = a; B = b; R = r; Q = q;
+    break;
+  }
+  // 铅条描边：到菱形四边的最小距离
+  const edge = Math.min(A, 1 - A, B, 1 - B);
+  const ink = Math.exp(-edge * edge * 2600);
+  // 颜色：朝向对 (r,q) → 黄金比散列色相；胖/瘦菱形分深浅
+  const gap = ((R - Q) % 5 + 5) % 5;
+  const thin = gap === 2 || gap === 3;
+  const hue = ((R * 5 + Q) * 0.6180339887) % 1;
+  const v = thin ? 0.40 : 0.74;
+  const r0 = 0.5 + 0.5 * Math.cos(TAU * hue);
+  const g0 = 0.5 + 0.5 * Math.cos(TAU * (hue + 1 / 3));
+  const b0 = 0.5 + 0.5 * Math.cos(TAU * (hue + 2 / 3));
+  const dark = 1 - 0.85 * ink;
+  const gem = 1 + 0.15 * Math.sin(Math.PI * A) * Math.sin(Math.PI * B);
+  col[0] = 255 * v * gem * (0.30 + 0.70 * r0) * dark + 8;
+  col[1] = 255 * v * gem * (0.30 + 0.70 * g0) * dark + 8;
+  col[2] = 255 * v * gem * (0.30 + 0.70 * b0) * dark + 12;
+  return col;
+}]]></C>
+  <R><![CDATA[return shade(x, y)[0];]]></R>
+  <G><![CDATA[return shade(x, y)[1];]]></G>
+  <B><![CDATA[return shade(x, y)[2];]]></B>
+</Code>

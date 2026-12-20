@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Code Width="1024" Height="1024">
+  <C><![CDATA[// 三波之星：三个互成 120° 的平面波相加。
+//   f(x,y) = cos(k·d₀) + cos(k·d₁) + cos(k·d₂)，dᵢ 为三个单位方向
+// 这是六角晶格最简单的傅里叶分量，也是石墨烯能带里出现的同一个函数：
+// f 的峰顶排成三角晶格，谷底连成蜂窝网络——秩序完全来自波的干涉。
+const TAU = Math.PI * 2;
+const K = TAU * 7 / Math.min(W, H);              // 波数：画面约 7 个周期
+const dirs = [0, 1, 2].map(i => {
+  const a = i * TAU / 3 + TAU / 12;
+  return [Math.cos(a), Math.sin(a)];
+});
+
+const col = [0, 0, 0];
+let lx = -1, ly = -1;
+function shade(x, y) {
+  if (x === lx && y === ly) return col;
+  lx = x; ly = y;
+  const u = x - W / 2, v = y - H / 2;
+  let f = 0;
+  for (const [dx, dy] of dirs) f += Math.cos(K * (u * dx + v * dy));
+  const t = (f + 1.5) / 4.5;                     // f ∈ [-1.5, 3] → 0..1
+  const r = Math.hypot(u, v) / (Math.min(W, H) / 2);
+  const vig = Math.exp(-r * r * 0.45);           // 柔和暗角
+  // 高度着色：谷底近黑，中段宝石蓝，峰顶暖白；一条细等值线勾勒晶格
+  const line = Math.pow(0.5 + 0.5 * Math.cos(f * TAU), 40) * 0.30;
+  const warm = Math.pow(t, 5);                   // 只有真正的峰顶才泛暖色
+  col[0] = vig * (255 * (0.06 * t + 0.94 * warm) + 130 * line) + 6;
+  col[1] = vig * (255 * (0.30 * Math.pow(t, 1.8) + 0.62 * warm) + 160 * line) + 8;
+  col[2] = vig * (255 * (0.75 * Math.pow(t, 1.1) + 0.25 * warm) + 200 * line) + 18;
+  return col;
+}]]></C>
+  <R><![CDATA[return shade(x, y)[0];]]></R>
+  <G><![CDATA[return shade(x, y)[1];]]></G>
+  <B><![CDATA[return shade(x, y)[2];]]></B>
+</Code>

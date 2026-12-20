@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Code Width="800" Height="800">
+  <C><![CDATA[// 对数织锦：两族反向对数螺线的干涉。
+// 等相位曲线 7θ ± 9log(r) = kπ 是自相似的对数螺线。
+function color(x, y, channel) {
+  const scale = Math.min(W, H);
+  const dx = (2 * x - W) / scale;
+  const dy = (2 * y - H) / scale;
+  const r = Math.hypot(dx, dy);
+  const theta = Math.atan2(dy, dx);
+  const logR = Math.log(Math.max(r, 1 / scale));
+  const a = 7 * theta + 9 * logR;
+  const b = 7 * theta - 9 * logR;
+  const threadA = Math.exp(-18 * Math.sin(a) ** 2);
+  const threadB = Math.exp(-18 * Math.sin(b) ** 2);
+  const fade = Math.exp(-0.7 * r * r);
+  const shimmer = 0.5 + 0.5 * Math.cos(3 * logR);
+  const colors = [
+    8 + fade * (115 * threadA + 30 * threadB + 75 * threadA * threadB),
+    10 + fade * (68 * threadA + 105 * threadB + 65 * threadA * threadB),
+    25 + fade * (55 * threadA + 155 * threadB + 45 * shimmer)
+  ];
+  return colors[channel];
+}]]></C>
+  <R><![CDATA[return color(x, y, 0);]]></R>
+  <G><![CDATA[return color(x, y, 1);]]></G>
+  <B><![CDATA[return color(x, y, 2);]]></B>
+</Code>

@@ -1,0 +1,104 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Code Width="960" Height="640">
+  <C><![CDATA[// 云海邮差：一只载着灯塔的鲸，沿着晚霞航行。
+// 所有形状都由坐标计算，不依赖外部图片或随机状态。
+const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
+const mix = (a, b, t) => a.map((v, i) => v * (1 - t) + b[i] * t);
+const smooth = (a, b, x) => {
+  const t = clamp((x - a) / (b - a));
+  return t * t * (3 - 2 * t);
+};
+const hash = (x, y) => {
+  const n = Math.sin(x * 127.1 + y * 311.7) * 43758.5453;
+  return n - Math.floor(n);
+};
+const ellipse = (x, y, cx, cy, rx, ry) =>
+  (Math.hypot((x - cx) / rx, (y - cy) / ry) - 1) * Math.min(rx, ry);
+function polygon(x, y, points) {
+  let inside = false, d = Infinity;
+  for (let i = 0, j = points.length - 1; i < points.length; j = i++) {
+    const [ax, ay] = points[j], [bx, by] = points[i];
+    const vx = bx - ax, vy = by - ay;
+    const t = clamp(((x - ax) * vx + (y - ay) * vy) / (vx * vx + vy * vy));
+    d = Math.min(d, Math.hypot(x - ax - t * vx, y - ay - t * vy));
+    if ((ay > y) !== (by > y) && x < (bx - ax) * (y - ay) / (by - ay) + ax) inside = !inside;
+  }
+  return inside ? -d : d;
+}
+function scene(x, y) {
+  // Use one unit for the canvas height so circles stay round at any aspect ratio.
+  const u = (x - W / 2) / H, v = y / H;
+  const aa = 1.4 / H;
+  let c = mix([20, 28, 72], [247, 148, 112], smooth(0.02, 0.88, v));
+  const paint = (color, distance, opacity = 1) => {
+    c = mix(c, color, (1 - smooth(-aa, aa, distance)) * opacity);
+  };
+  const disk = (cx, cy, rx, ry, color, opacity = 1) =>
+    paint(color, ellipse(u, v, cx, cy, rx, ry), opacity);
+  const shape = (points, color, opacity = 1) =>
+    paint(color, polygon(u, v, points), opacity);
+
+  // A low sun and sparse, deterministic pinpricks of light.
+  disk(0.42, 0.37, 0.13, 0.13, [255, 201, 145], 0.22);
+  disk(0.42, 0.37, 0.085, 0.085, [255, 220, 164], 0.95);
+  const gx = Math.floor((u + 1) * 100), gy = Math.floor(v * 100);
+  if (hash(gx, gy) > 0.987 && v < 0.53) {
+    const sx = (gx + hash(gx + 8, gy)) / 100 - 1;
+    const sy = (gy + hash(gx, gy + 17)) / 100;
+    disk(sx, sy, 0.0015, 0.0015, [255, 231, 207], 0.8);
+  }
+
+  // Long bands of cloud give the whale a sense of height and motion.
+  const farCloud = 0.69 + 0.018 * Math.sin(u * 8) + 0.012 * Math.sin(u * 23 + 1);
+  c = mix(c, [181, 120, 139], smooth(farCloud, farCloud + 0.025, v) * 0.55);
+  const nearCloud = 0.82 + 0.025 * Math.sin(u * 7 + 1) + 0.012 * Math.sin(u * 24);
+  c = mix(c, [74, 81, 118], smooth(nearCloud, nearCloud + 0.025, v) * 0.8);
+
+  // Tail is drawn before the body, while the near fin is drawn afterwards.
+  shape([[-0.40, 0.58], [-0.55, 0.50], [-0.51, 0.60], [-0.57, 0.66], [-0.40, 0.64]], [37, 74, 99]);
+  disk(-0.02, 0.615, 0.405, 0.125, [35, 75, 100]);
+  disk(-0.012, 0.633, 0.377, 0.096, [51, 100, 120]);
+  // A pale belly is clipped to the silhouette of the main body.
+  const body = ellipse(u, v, -0.02, 0.615, 0.405, 0.125);
+  const belly = smooth(0.659, 0.70, v) * (1 - smooth(-aa, aa, body));
+  c = mix(c, [156, 169, 156], belly * 0.82);
+  // Curved mouth and eye.
+  const mouth = Math.abs(v - (0.635 + 0.022 * Math.sin((u - 0.18) * 8))) - 0.0018;
+  if (u > 0.20 && u < 0.35) paint([25, 55, 76], mouth, 0.9);
+  disk(0.275, 0.603, 0.009, 0.009, [15, 32, 53]);
+  disk(0.278, 0.600, 0.0025, 0.0025, [255, 237, 197]);
+  shape([[-0.10, 0.65], [-0.04, 0.72], [0.05, 0.69], [0.10, 0.64]], [27, 62, 86]);
+  shape([[-0.08, 0.652], [-0.035, 0.701], [0.045, 0.683]], [67, 111, 124], 0.65);
+
+  // Tiny island, lighthouse, railing, and a warm lantern on the whale's back.
+  disk(-0.035, 0.505, 0.19, 0.025, [28, 57, 66]);
+  shape([[-0.12, 0.50], [-0.105, 0.39], [-0.035, 0.39], [-0.02, 0.50]], [242, 218, 183]);
+  shape([[-0.115, 0.465], [-0.025, 0.465], [-0.023, 0.477], [-0.117, 0.477]], [190, 81, 71]);
+  shape([[-0.109, 0.42], [-0.031, 0.42], [-0.029, 0.433], [-0.111, 0.433]], [190, 81, 71]);
+  shape([[-0.12, 0.39], [-0.02, 0.39], [-0.025, 0.38], [-0.115, 0.38]], [33, 54, 68]);
+  shape([[-0.106, 0.38], [-0.106, 0.35], [-0.034, 0.35], [-0.034, 0.38]], [255, 197, 104]);
+  shape([[-0.12, 0.35], [-0.07, 0.32], [-0.02, 0.35]], [50, 61, 71]);
+  disk(-0.07, 0.319, 0.004, 0.004, [255, 202, 132]);
+  shape([[-0.082, 0.50], [-0.082, 0.477], [-0.059, 0.477], [-0.059, 0.50]], [39, 67, 75]);
+  // The beam remains translucent so it feels like light rather than a solid object.
+  shape([[-0.034, 0.355], [0.25, 0.30], [0.25, 0.43], [-0.034, 0.375]], [255, 225, 160], 0.13);
+
+  // A little plume, made of separated dots rather than a stock splash shape.
+  disk(-0.27, 0.485, 0.005, 0.018, [220, 231, 218], 0.75);
+  disk(-0.285, 0.465, 0.004, 0.011, [220, 231, 218], 0.7);
+  disk(-0.255, 0.458, 0.004, 0.012, [220, 231, 218], 0.7);
+  disk(-0.27, 0.442, 0.003, 0.006, [220, 231, 218], 0.6);
+  return c;
+}
+let lastX = -1, lastY = -1, pixel;
+function channel(x, y, i) {
+  if (x !== lastX || y !== lastY) {
+    pixel = scene(x, y);
+    lastX = x; lastY = y;
+  }
+  return pixel[i];
+}]]></C>
+  <R><![CDATA[return channel(x, y, 0);]]></R>
+  <G><![CDATA[return channel(x, y, 1);]]></G>
+  <B><![CDATA[return channel(x, y, 2);]]></B>
+</Code>

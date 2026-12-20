@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Code Width="1024" Height="1024">
+  <C><![CDATA[// 高斯素数的星空：把每个像素看作复整数 a+bi，只点亮其中的高斯素数。
+// 数论判据：a+bi 是高斯素数 ⇔
+//   ① a、b 均非零，且范数 a²+b² 是普通素数；或
+//   ② 一者为零，另一者的绝对值是 ≡3 (mod 4) 的普通素数。
+// 于是坐标轴上只剩 ±3, ±7, ±11…，而 5=(2+i)(2-i) 这类可分裂的素数
+// 让位给 (±2,±1)、(±1,±2)。图案的四重对称正是范数 N=a²+b² 的对称性。
+const S = Math.min(W, H) / 130;                  // 视野 ±65：星星更疏朗，结构可见
+const LIM = Math.ceil(Math.hypot(W, H) / (2 * S)) + 1;
+const sieve = n => {
+  const p = new Uint8Array(n + 1).fill(1);
+  p[0] = p[1] = 0;
+  for (let i = 2; i * i <= n; i++)
+    if (p[i]) for (let j = i * i; j <= n; j += i) p[j] = 0;
+  return p;
+};
+const P = sieve(LIM), Q = sieve(LIM * LIM);
+
+const col = [0, 0, 0];
+let lx = -1, ly = -1;
+function shade(x, y) {
+  if (x === lx && y === ly) return col;
+  lx = x; ly = y;
+  const u = (x - W / 2) / S, v = (y - H / 2) / S;
+  const a = Math.round(u), b = Math.round(v);
+  const n = a * a + b * b;
+  const gp = (a !== 0 && b !== 0) ? Q[n] === 1
+    : (Math.abs(a + b) % 4 === 3 && P[Math.abs(a + b)] === 1);
+  const r = Math.hypot(u, v);
+  const th = Math.atan2(v, u);
+  // 深空底色：中心微微泛蓝，向边缘沉入黑暗
+  const neb = Math.exp(-r * r / 2600);
+  let R = 4 + 8 * neb, G = 6 + 10 * neb, B = 12 + 20 * neb;
+  // 范数为普通素数的圆环：一层几乎不可见的涟漪
+  if (n > 0 && n <= LIM * LIM && Q[n]) { R += 6; G += 6; B += 11; }
+  // 十字星芒：亮核 + 沿轴线的细长光芒，像天文照片里的衍射尖峰
+  const du = u - a, dv = v - b;
+  if (gp) {
+    const core = Math.exp(-(du * du + dv * dv) * 3.2);
+    const spike = Math.exp(-Math.abs(du) * 5) * Math.exp(-dv * dv * 0.35)
+                + Math.exp(-Math.abs(dv) * 5) * Math.exp(-du * du * 0.35);
+    const halo = Math.exp(-(du * du + dv * dv) * 0.7) * 0.25;
+    const s = core + 0.5 * spike + halo;
+    // 颜色由辐角给出：同一方向的素数同色，晕出淡淡的扇形
+    R += 255 * s * (0.62 + 0.38 * Math.cos(th));
+    G += 255 * s * (0.62 + 0.38 * Math.cos(th + 2.094));
+    B += 255 * s * (0.62 + 0.38 * Math.cos(th + 4.189));
+  }
+  col[0] = R; col[1] = G; col[2] = B;
+  return col;
+}]]></C>
+  <R><![CDATA[return shade(x, y)[0];]]></R>
+  <G><![CDATA[return shade(x, y)[1];]]></G>
+  <B><![CDATA[return shade(x, y)[2];]]></B>
+</Code>

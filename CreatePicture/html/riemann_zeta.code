@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Code Width="1024" Height="1024">
+  <C><![CDATA[// ζ(s) 的肖像：临界带上的黎曼 zeta 函数，域着色法。
+// 用交错级数 η(s)=Σ(-1)^(n-1)/n^s（全平面收敛），ζ(s)=η(s)/(1-2^(1-s))。
+// 色相 = arg ζ(s)，明度带 = log|ζ(s)| 的等值线。
+// 每个零点都是色相的涡旋：竖直亮线是临界线 Re(s)=1/2，
+// 上面串着非平凡零点 ±14.13, ±21.02, ±25.01…（黎曼猜想的主角）；
+// 水平亮线是实轴，左侧 −2,−4,… 处的涡旋是平凡零点，右侧 s=1 是极点。
+const NTERMS = 60;
+
+function zeta(sr, si, out) {
+  // η(s) = Σ (-1)^(n-1) n^(-s)，n^(-s) = n^(-sr) · (cos(si·ln n) - i·sin(si·ln n))
+  let er = 0, ei = 0;
+  for (let n = 1; n <= NTERMS; n++) {
+    const m = Math.pow(n, -sr);
+    const a = -si * Math.log(n);
+    const sign = (n & 1) ? 1 : -1;
+    er += sign * m * Math.cos(a);
+    ei += sign * m * Math.sin(a);
+  }
+  // d = 1 - 2^(1-s)
+  const t = Math.pow(2, 1 - sr);
+  const a = si * Math.LN2;
+  const dr = 1 - t * Math.cos(a), di = t * Math.sin(a);
+  const dd = dr * dr + di * di;
+  if (dd < 1e-12) { out[0] = 1e9; out[1] = 0; return; }   // s=1 极点
+  out[0] = (er * dr + ei * di) / dd;
+  out[1] = (ei * dr - er * di) / dd;
+}
+
+const TAU = Math.PI * 2;
+const col = [0, 0, 0];
+const zz = [0, 0];
+let lx = -1, ly = -1;
+function shade(x, y) {
+  if (x === lx && y === ly) return col;
+  lx = x; ly = y;
+  // 视窗：Re ∈ [-5.5, 2.5]，Im ∈ [-4, 4]；两轴同比例，涡旋不变形。
+  // 竖亮线是临界线 Re=1/2；横亮线是实轴：−2、−4 处的涡旋是平凡零点，
+  // s=1 的彩色风暴是极点。左侧的彩虹格纹是负实部区域的剧烈振荡。
+  const sr = -5.5 + 8 * x / W;
+  const si = 4 - 8 * y / H;
+  zeta(sr, si, zz);
+  const mag = Math.hypot(zz[0], zz[1]);
+  const arg = Math.atan2(zz[1], zz[0]);
+  const hue = arg / TAU + 0.5;
+  const lm = Math.log(mag + 1e-9);
+  // 明度：|ζ| 的对数条纹；零点附近自然变暗，涡旋清晰可见
+  const band = 0.80 + 0.20 * Math.cos(lm * TAU * 0.8);
+  const v = band * (0.28 + 0.72 * (1 - Math.exp(-mag * 1.1)));
+  const sat = 0.72;
+  // HSV → RGB
+  const hh = hue * 6, c = v * sat, xx = c * (1 - Math.abs(hh % 2 - 1)), m = v - c;
+  let r = 0, g = 0, b = 0;
+  if (hh < 1) { r = c; g = xx; } else if (hh < 2) { r = xx; g = c; }
+  else if (hh < 3) { g = c; b = xx; } else if (hh < 4) { g = xx; b = c; }
+  else if (hh < 5) { r = xx; b = c; } else { r = c; b = xx; }
+  // 临界线 Re=1/2 与实轴的淡淡刻痕
+  const lineR = Math.exp(-Math.pow((sr - 0.5) * W / 8 / 1.0, 2)) * 0.20;
+  const axis = Math.exp(-Math.pow(si * H / 8 / 0.6, 2)) * 0.10;
+  col[0] = 255 * (r + m) + 255 * (lineR + axis);
+  col[1] = 255 * (g + m) + 255 * (lineR + axis);
+  col[2] = 255 * (b + m) + 255 * (lineR + axis);
+  return col;
+}]]></C>
+  <R><![CDATA[return shade(x, y)[0];]]></R>
+  <G><![CDATA[return shade(x, y)[1];]]></G>
+  <B><![CDATA[return shade(x, y)[2];]]></B>
+</Code>

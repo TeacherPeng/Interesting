@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Code Width="1024" Height="1024">
+  <C><![CDATA[// 乘法表的月光：颜色就是 x·y mod p，一行公式即一幅画。
+// 等余数集 xy ≡ k (mod p) 是一族离散双曲线；中央圆窗把同一张表
+// 卷到极坐标上——角度取 i、对数半径取 j，对数把“乘”变“加”，
+// 双曲线便化作螺线，且图案关于缩放自相似（每 e^2.2 重复一轮）。
+const p = 101;                                   // 素数模：格子约 10px，疏密得当
+const TAU = Math.PI * 2;
+
+const col = [0, 0, 0];
+let lx = -1, ly = -1;
+function shade(x, y) {
+  if (x === lx && y === ly) return col;
+  lx = x; ly = y;
+  const u = (x - W / 2) / (W / 2), v = (y - H / 2) / (H / 2);
+  const r = Math.hypot(u, v);
+  let t;                                         // 归一化余数 0..1
+  if (r > 0.66) {
+    const i = Math.floor(x * p / W), j = Math.floor(y * p / H);
+    t = ((i * j) % p) / p;                       // 笛卡尔乘法表
+  } else {
+    const th = Math.atan2(v, u) / TAU + 0.5;     // 0..1
+    const lr = Math.log(Math.max(r, 1e-9));      // 对数半径
+    const i = Math.floor(th * p);
+    const j = Math.floor((lr + 20) * p / 2.2);   // 每 e^2.2 重复一轮 → 自相似
+    t = (((i * j) % p) + p) % p / p;             // log-polar 乘法表
+  }
+  const fade = r > 0.66 ? 0.42 : 1.0;            // 外圈稍暗，突出月盘
+  const rim = Math.exp(-Math.pow((r - 0.66) / 0.008, 2));
+  // 余弦调色板：余数小→深靛蓝，余数大→暖金
+  col[0] = fade * (14 + 241 * Math.pow(t, 1.6)) + 175 * rim;
+  col[1] = fade * (10 + 165 * Math.pow(t, 2.4)) + 145 * rim;
+  col[2] = fade * (38 + 95 * Math.sin(Math.PI * t)) + 85 * rim;
+  return col;
+}]]></C>
+  <R><![CDATA[return shade(x, y)[0];]]></R>
+  <G><![CDATA[return shade(x, y)[1];]]></G>
+  <B><![CDATA[return shade(x, y)[2];]]></B>
+</Code>

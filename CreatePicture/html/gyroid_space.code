@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Code Width="720" Height="720">
+  <C><![CDATA[// 限域陀螺曲面：sin(X)cos(Y) + sin(Y)cos(Z) + sin(Z)cos(X) = 0。
+// 从相机发出光线，在球形范围内寻找曲面的薄层，利用解析法线计算光照。
+const camera = [3, 2, 4.5];
+const length = Math.hypot(...camera);
+const forward = camera.map(v => -v / length);
+const rightLength = Math.hypot(forward[0], forward[2]);
+const right = [-forward[2] / rightLength, 0, forward[0] / rightLength];
+const up = [
+  right[1] * forward[2] - right[2] * forward[1],
+  right[2] * forward[0] - right[0] * forward[2],
+  right[0] * forward[1] - right[1] * forward[0]
+];
+const frequency = 4.5, radius = 1.5;
+const lightLength = Math.hypot(-0.4, 0.8, 0.65);
+const light = [-0.4 / lightLength, 0.8 / lightLength, 0.65 / lightLength];
+function field(x, y, z) {
+  const X = frequency * x, Y = frequency * y, Z = frequency * z;
+  return Math.sin(X) * Math.cos(Y) + Math.sin(Y) * Math.cos(Z) + Math.sin(Z) * Math.cos(X);
+}
+function render(x, y) {
+  const sx = (2 * x - W) / Math.min(W, H);
+  const sy = (H - 2 * y) / Math.min(W, H);
+  let dx = forward[0] + 0.38 * (sx * right[0] + sy * up[0]);
+  let dy = forward[1] + 0.38 * (sx * right[1] + sy * up[1]);
+  let dz = forward[2] + 0.38 * (sx * right[2] + sy * up[2]);
+  const rayLength = Math.hypot(dx, dy, dz);
+  dx /= rayLength; dy /= rayLength; dz /= rayLength;
+  const projection = camera[0] * dx + camera[1] * dy + camera[2] * dz;
+  const discriminant = projection * projection - (length * length - radius * radius);
+  const background = [9 + 12 * (1 - y / H), 15 + 14 * (1 - y / H), 29 + 23 * (1 - y / H)];
+  if (discriminant < 0) return background;
+  let t = -projection - Math.sqrt(discriminant);
+  const end = -projection + Math.sqrt(discriminant);
+  let px, py, pz, value;
+  for (let i = 0; i < 180 && t <= end; i++) {
+    px = camera[0] + t * dx;
+    py = camera[1] + t * dy;
+    pz = camera[2] + t * dz;
+    value = field(px, py, pz);
+    if (Math.abs(value) < 0.012) {
+      const X = frequency * px, Y = frequency * py, Z = frequency * pz;
+      let nx = Math.cos(X) * Math.cos(Y) - Math.sin(Z) * Math.sin(X);
+      let ny = Math.cos(Y) * Math.cos(Z) - Math.sin(X) * Math.sin(Y);
+      let nz = Math.cos(Z) * Math.cos(X) - Math.sin(Y) * Math.sin(Z);
+      const nLength = Math.hypot(nx, ny, nz);
+      nx /= nLength; ny /= nLength; nz /= nLength;
+      if (nx * dx + ny * dy + nz * dz > 0) { nx = -nx; ny = -ny; nz = -nz; }
+      const diffuse = Math.max(0, nx * light[0] + ny * light[1] + nz * light[2]);
+      const rim = Math.pow(1 - Math.max(0, -(nx * dx + ny * dy + nz * dz)), 3);
+      const depth = Math.max(0, Math.min(1, (end - t) / (end - (-projection - Math.sqrt(discriminant)))));
+      const illumination = 0.18 + 0.68 * diffuse + 0.22 * rim;
+      return [
+        15 + 205 * illumination * (0.52 + 0.48 * depth),
+        27 + 156 * illumination * (0.66 + 0.34 * depth),
+        38 + 110 * illumination + 44 * rim
+      ];
+    }
+    // The global gradient bound is below 2 * frequency.
+    t += Math.max(0.001, Math.abs(value) / (2 * frequency));
+  }
+  return background;
+}
+let lastX = -1, lastY = -1, pixel;
+function channel(x, y, i) {
+  if (x !== lastX || y !== lastY) {
+    pixel = render(x, y);
+    lastX = x; lastY = y;
+  }
+  return pixel[i];
+}]]></C>
+  <R><![CDATA[return channel(x, y, 0);]]></R>
+  <G><![CDATA[return channel(x, y, 1);]]></G>
+  <B><![CDATA[return channel(x, y, 2);]]></B>
+</Code>
