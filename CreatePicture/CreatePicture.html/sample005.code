@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Code Width="1024" Height="1024">
+  <C><![CDATA[const sin = Math.sin;
+const _sq = x => x * x;]]></C>
+  <R><![CDATA[const s = 3 / (y + 99);
+const _y = (y + sin((x * x + _sq(y - 700) * 5) / 100 / W) * 35) * s;
+return (Math.trunc((x + W) * s + _y) % 2 + Math.trunc((W * 2 - x) * s + _y) % 2) * 127;]]></R>
+  <G><![CDATA[const s = 3 / (y + 99);
+const _y = (y + sin((x * x + _sq(y - 700) * 5) / 100 / W) * 35) * s;
+return (Math.trunc(5 * ((x + W) * s + _y)) % 2 + Math.trunc(5 * ((W * 2 - x) * s + _y)) % 2) * 127;]]></G>
+  <B><![CDATA[const s = 3 / (y + 99);
+const _y = (y + sin((x * x + _sq(y - 700) * 5) / 100 / W) * 35) * s;
+return (Math.trunc(29 * ((x + W) * s + _y)) % 2 + Math.trunc(29 * ((W * 2 - x) * s + _y)) % 2) * 127;]]></B>
+</Code>

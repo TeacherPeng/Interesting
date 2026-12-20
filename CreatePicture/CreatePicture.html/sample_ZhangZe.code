@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Code Width="1024" Height="1024">
+  <C><![CDATA[const C = 256;
+const _sq = x => x * x;
+const _sin = Math.sin;
+const _cos = Math.cos;
+const _atan2 = Math.atan2;]]></C>
+  <R><![CDATA[const cx = x - 512, cy = y - 512;
+const r = Math.sqrt(_sq(cx) + _sq(cy));
+const theta = _atan2(cy, cx);
+const center = Math.exp(-r * r / 100000);
+const radial = _sin(r / 30) * _cos(theta * 5) * Math.exp(-r * r / 250000);
+const pattern = Math.exp(-_sq(cx + 200) / 1000 - _sq(cy + 100) / 10000);
+return 255 * (center + radial + pattern * 0.5);]]></R>
+  <G><![CDATA[const cx = x - 512, cy = y - 512;
+const r = Math.sqrt(_sq(cx) + _sq(cy));
+const theta = _atan2(cy, cx);
+const center = Math.exp(-r * r / 120000);
+const spiral = _cos(r / 25) * _sin(theta * 4) * Math.exp(-r * r / 200000);
+return 200 * (center + spiral * 0.7);]]></G>
+  <B><![CDATA[const cx = x - 512, cy = y - 512;
+const r = Math.sqrt(_sq(cx) + _sq(cy));
+const theta = _atan2(cy, cx);
+const center = Math.exp(-r * r / 150000);
+const geometric = _sin(r / 20) * _sin(theta * 3) * Math.exp(-r * r / 150000);
+return 150 * (center + geometric * 0.5);]]></B>
+</Code>

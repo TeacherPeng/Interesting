@@ -1,0 +1,755 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#10141c">
+  <title>Create Picture - HTML5</title>
+  <style>
+:root {
+  color-scheme: dark;
+  font-family: "Segoe UI", "Microsoft YaHei UI", sans-serif;
+  background: #10141c;
+  color: #e6eaf2;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  --surface: #171d28;
+  --surface-raised: #1d2532;
+  --border: #2b3545;
+  --muted: #8e9aab;
+  --accent: #76a9fa;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  min-width: 320px;
+  min-height: 100vh;
+  margin: 0;
+  background:
+    radial-gradient(ellipse at 82% 0%, rgb(44 71 112 / 16%), transparent 40rem),
+    #10141c;
+}
+
+button,
+input,
+textarea {
+  font: inherit;
+}
+
+button {
+  min-height: 36px;
+  padding: 0 13px;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  background: var(--surface-raised);
+  color: #e6eaf2;
+  cursor: pointer;
+  transition: background 120ms ease, border-color 120ms ease, opacity 120ms ease;
+}
+
+button:hover:not(:disabled) {
+  border-color: #52647e;
+  background: #263246;
+}
+
+button:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+
+button:focus-visible,
+input:focus-visible,
+textarea:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.topbar {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  min-height: 78px;
+  padding: 14px clamp(18px, 3vw, 40px);
+  border-bottom: 1px solid #252d3a;
+}
+
+.brand {
+  display: grid;
+  width: 42px;
+  height: 42px;
+  place-items: center;
+  border: 1px solid #4d77b6;
+  border-radius: 12px;
+  background: linear-gradient(145deg, #293e5d, #1d2b41);
+  color: #a9cbff;
+  font-size: 15px;
+  font-weight: 750;
+  letter-spacing: -0.07em;
+  text-decoration: none;
+}
+
+.topbar h1,
+.topbar p,
+.section-heading h2,
+.section-heading p,
+.preview-heading h2,
+.preview-heading p {
+  margin: 0;
+}
+
+.topbar h1 {
+  font-size: 16px;
+  font-weight: 650;
+}
+
+.topbar p,
+.section-heading p,
+.preview-heading p {
+  margin-top: 4px;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.edition {
+  margin-left: auto;
+  padding: 6px 9px;
+  border: 1px solid #293a4f;
+  border-radius: 20px;
+  color: #9dc2ff;
+  font-size: 11px;
+}
+
+.workspace {
+  display: grid;
+  grid-template-columns: minmax(380px, 0.92fr) minmax(0, 1.08fr);
+  gap: 18px;
+  width: min(1600px, 100%);
+  min-height: calc(100vh - 79px);
+  margin: 0 auto;
+  padding: 22px clamp(14px, 2.4vw, 34px) 28px;
+}
+
+.editor-panel,
+.preview-panel {
+  min-width: 0;
+  border: 1px solid #252e3c;
+  border-radius: 12px;
+  background: rgb(23 29 40 / 88%);
+  box-shadow: 0 18px 48px rgb(0 0 0 / 12%);
+}
+
+.editor-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 15px;
+  padding: 19px;
+}
+
+.section-heading,
+.preview-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.section-heading h2,
+.preview-heading h2 {
+  font-size: 14px;
+  font-weight: 650;
+}
+
+.primary-button {
+  min-width: 100px;
+  border-color: #5986c8;
+  background: #315a91;
+  color: white;
+  font-weight: 600;
+}
+
+.primary-button:hover:not(:disabled) {
+  border-color: #85b4ff;
+  background: #3a6cad;
+}
+
+.dimensions {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.dimensions label {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.dimensions input {
+  width: 82px;
+  height: 33px;
+  padding: 0 8px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: #111720;
+  color: #e6eaf2;
+}
+
+.dimension-hint {
+  margin-left: auto;
+  font-size: 11px;
+}
+
+.code-field {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.field-title {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: #cbd4e1;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.field-title code {
+  color: #9fc2fb;
+  font-size: 11px;
+  font-weight: 500;
+}
+
+textarea {
+  width: 100%;
+  min-height: 104px;
+  resize: vertical;
+  padding: 10px 11px;
+  border: 1px solid #2b3544;
+  border-radius: 7px;
+  background: #111720;
+  color: #c8d6e8;
+  font-family: Consolas, "Cascadia Code", monospace;
+  font-size: 12px;
+  line-height: 1.55;
+  tab-size: 2;
+}
+
+.shared-field textarea {
+  min-height: 132px;
+}
+
+.channel-grid {
+  display: grid;
+  min-height: 0;
+  flex: 1;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.channel-grid textarea {
+  min-height: 160px;
+  height: 100%;
+}
+
+.channel-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+}
+
+.red-dot {
+  background: #f06b77;
+}
+
+.green-dot {
+  background: #68d3a5;
+}
+
+.blue-dot {
+  background: #70a8ff;
+}
+
+.language-note {
+  margin: -4px 0 0;
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+.file-actions,
+.export-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.file-actions {
+  padding-top: 2px;
+}
+
+.file-actions span {
+  margin-left: auto;
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.file-actions button,
+.export-actions button {
+  min-height: 33px;
+  font-size: 11px;
+}
+
+.preview-panel {
+  display: flex;
+  min-height: 540px;
+  flex-direction: column;
+  padding: 19px;
+}
+
+.preview-heading {
+  min-height: 39px;
+  margin-bottom: 14px;
+}
+
+.export-actions {
+  justify-content: flex-end;
+  flex-wrap: wrap;
+}
+
+.canvas-frame {
+  position: relative;
+  display: grid;
+  min-height: 0;
+  flex: 1;
+  place-items: center;
+  overflow: hidden;
+  border: 1px solid #303b4b;
+  border-radius: 8px;
+  background-color: #151b24;
+  background-image:
+    linear-gradient(45deg, #202835 25%, transparent 25%),
+    linear-gradient(-45deg, #202835 25%, transparent 25%),
+    linear-gradient(45deg, transparent 75%, #202835 75%),
+    linear-gradient(-45deg, transparent 75%, #202835 75%);
+  background-position: 0 0, 0 8px, 8px -8px, -8px 0;
+  background-size: 16px 16px;
+}
+
+canvas {
+  display: none;
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+  image-rendering: pixelated;
+}
+
+.canvas-frame.has-image canvas {
+  display: block;
+}
+
+.empty-state {
+  position: absolute;
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  color: #718096;
+  font-size: 12px;
+  pointer-events: none;
+}
+
+.canvas-frame.has-image .empty-state {
+  display: none;
+}
+
+.empty-state p {
+  margin: 0;
+}
+
+.empty-icon {
+  color: #566a87;
+  font-size: 40px;
+}
+
+.status {
+  min-height: 17px;
+  margin: 12px 0 0;
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.status.error {
+  color: #ff9a9f;
+}
+
+.status.success {
+  color: #78d5a9;
+}
+
+@media (max-width: 900px) {
+  .workspace {
+    grid-template-columns: 1fr;
+  }
+
+  .preview-panel {
+    min-height: min(75vh, 700px);
+  }
+}
+
+@media (max-width: 520px) {
+  .edition {
+    font-size: 10px;
+  }
+
+  .editor-panel,
+  .preview-panel {
+    padding: 14px;
+  }
+
+  .channel-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .channel-grid textarea {
+    min-height: 110px;
+  }
+
+  .export-actions {
+    gap: 5px;
+  }
+
+  .export-actions button {
+    padding: 0 8px;
+  }
+
+  .dimension-hint {
+    display: none;
+  }
+}
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="./" aria-label="Create Picture 首页">CP</a>
+    <div>
+      <h1>Create Picture</h1>
+      <p>用三个函数创造像素图像</p>
+    </div>
+    <span class="edition">HTML5 · 离线可用</span>
+  </header>
+
+  <main class="workspace">
+    <section class="editor-panel" aria-label="图像代码编辑器">
+      <div class="section-heading">
+        <div>
+          <h2>生成器</h2>
+          <p>坐标从左上角的 (0, 0) 开始</p>
+        </div>
+        <button id="render-button" class="primary-button" type="button">生成图像</button>
+      </div>
+
+      <div class="dimensions">
+        <label>宽度 <input id="width-input" type="number" min="1" max="8192" value="1024"></label>
+        <span aria-hidden="true">×</span>
+        <label>高度 <input id="height-input" type="number" min="1" max="8192" value="1024"></label>
+        <span class="dimension-hint">最多 400 万像素</span>
+      </div>
+
+      <label class="code-field shared-field" for="shared-code">
+        <span class="field-title">共享函数与变量 <code>W</code>、<code>H</code> 可用</span>
+        <textarea id="shared-code" spellcheck="false" aria-label="共享函数与变量"></textarea>
+      </label>
+
+      <div class="channel-grid">
+        <label class="code-field" for="red-code">
+          <span class="field-title"><span class="channel-dot red-dot"></span>R(x, y)</span>
+          <textarea id="red-code" spellcheck="false" aria-label="红色通道函数"></textarea>
+        </label>
+        <label class="code-field" for="green-code">
+          <span class="field-title"><span class="channel-dot green-dot"></span>G(x, y)</span>
+          <textarea id="green-code" spellcheck="false" aria-label="绿色通道函数"></textarea>
+        </label>
+        <label class="code-field" for="blue-code">
+          <span class="field-title"><span class="channel-dot blue-dot"></span>B(x, y)</span>
+          <textarea id="blue-code" spellcheck="false" aria-label="蓝色通道函数"></textarea>
+        </label>
+      </div>
+
+      <p class="language-note">代码使用 JavaScript；每个通道函数应返回 0–255 的数值。只运行你信任的代码。</p>
+
+      <div class="file-actions">
+        <button id="load-button" type="button">加载 .code</button>
+        <button id="save-code-button" type="button">保存 .code</button>
+        <input id="file-input" type="file" accept=".code,.xml,application/xml,text/xml" hidden>
+        <span>Ctrl + Enter 生成</span>
+      </div>
+    </section>
+
+    <section class="preview-panel" aria-label="图像预览">
+      <div class="preview-heading">
+        <div>
+          <h2>画布</h2>
+          <p id="image-size">尚未生成图像</p>
+        </div>
+        <div class="export-actions">
+          <button type="button" data-image-format="png" disabled>下载 PNG</button>
+          <button type="button" data-image-format="jpeg" disabled>下载 JPEG</button>
+        </div>
+      </div>
+      <div class="canvas-frame">
+        <canvas id="picture" aria-label="生成的图像"></canvas>
+        <div id="empty-state" class="empty-state">
+          <span class="empty-icon" aria-hidden="true">✳</span>
+          <p>生成后，图像将在这里呈现</p>
+        </div>
+      </div>
+      <p id="status" class="status" role="status" aria-live="polite">准备就绪</p>
+    </section>
+  </main>
+  <script>
+const DEFAULT_SHARED = `const C = 256;
+const rand = (n = Number.MAX_SAFE_INTEGER) => Math.floor(Math.random() * n);
+const randdbl = () => Math.random();
+const _sq = x => x * x;
+const _cb = x => Math.abs(x * x * x);
+const _cr = x => Math.cbrt(x);
+const sin = Math.sin;
+const cos = Math.cos;
+const atan2 = Math.atan2;
+const acos = Math.acos;`;
+
+const elements = {
+  width: document.getElementById("width-input"),
+  height: document.getElementById("height-input"),
+  shared: document.getElementById("shared-code"),
+  red: document.getElementById("red-code"),
+  green: document.getElementById("green-code"),
+  blue: document.getElementById("blue-code"),
+  render: document.getElementById("render-button"),
+  load: document.getElementById("load-button"),
+  saveCode: document.getElementById("save-code-button"),
+  file: document.getElementById("file-input"),
+  canvas: document.getElementById("picture"),
+  frame: document.querySelector(".canvas-frame"),
+  emptyState: document.getElementById("empty-state"),
+  size: document.getElementById("image-size"),
+  status: document.getElementById("status"),
+  exports: [...document.querySelectorAll("[data-image-format]")]
+};
+
+elements.shared.value = DEFAULT_SHARED;
+elements.red.value = "return rand(C);";
+elements.green.value = "return rand(C);";
+elements.blue.value = "return rand(C);";
+
+function setStatus(message, kind = "") {
+  elements.status.textContent = message;
+  elements.status.className = `status ${kind}`.trim();
+}
+
+function readDimensions() {
+  const width = Number(elements.width.value);
+  const height = Number(elements.height.value);
+  if (!Number.isInteger(width) || !Number.isInteger(height) || width < 1 || height < 1) {
+    throw new Error("宽度和高度必须是正整数。");
+  }
+  if (width > 8192 || height > 8192 || width * height > 4_000_000) {
+    throw new Error("图像尺寸过大；单边最多 8192 像素，总像素数最多 400 万。");
+  }
+  return { width, height };
+}
+
+function createChannels(width, height) {
+  const factory = new Function(
+    "W",
+    "H",
+    `${elements.shared.value}
+return {
+  R: function(x, y) { ${elements.red.value}\n},
+  G: function(x, y) { ${elements.green.value}\n},
+  B: function(x, y) { ${elements.blue.value}\n}
+};`
+  );
+  const channels = factory(width, height);
+  if (!channels || typeof channels.R !== "function" ||
+      typeof channels.G !== "function" || typeof channels.B !== "function") {
+    throw new Error("无法创建 R、G、B 通道函数。");
+  }
+  return channels;
+}
+
+function channelByte(value, channel, x, y) {
+  const number = Number(value);
+  if (!Number.isFinite(number)) {
+    throw new Error(`${channel}(${x}, ${y}) 没有返回有效数值。`);
+  }
+  return Math.max(0, Math.min(255, Math.trunc(number)));
+}
+
+function renderPicture() {
+  if (elements.render.disabled) return;
+
+  let dimensions;
+  let channels;
+  try {
+    dimensions = readDimensions();
+    channels = createChannels(dimensions.width, dimensions.height);
+  } catch (error) {
+    setStatus(error.message, "error");
+    return;
+  }
+
+  const { width, height } = dimensions;
+  const imageData = new ImageData(width, height);
+  const data = imageData.data;
+  const rowsPerFrame = Math.max(1, Math.floor(16_384 / width));
+  let y = 0;
+  const startedAt = performance.now();
+
+  elements.render.disabled = true;
+  setStatus(`正在生成 ${width} × ${height} 图像…`);
+
+  function drawChunk() {
+    try {
+      const endY = Math.min(height, y + rowsPerFrame);
+      for (; y < endY; y++) {
+        let pixel = y * width * 4;
+        for (let x = 0; x < width; x++, pixel += 4) {
+          data[pixel] = channelByte(channels.R(x, y), "R", x, y);
+          data[pixel + 1] = channelByte(channels.G(x, y), "G", x, y);
+          data[pixel + 2] = channelByte(channels.B(x, y), "B", x, y);
+          data[pixel + 3] = 255;
+        }
+      }
+
+      if (y < height) {
+        setStatus(`正在生成… ${Math.round(y * 100 / height)}%`);
+        requestAnimationFrame(drawChunk);
+        return;
+      }
+
+      elements.canvas.width = width;
+      elements.canvas.height = height;
+      elements.canvas.getContext("2d").putImageData(imageData, 0, 0);
+      elements.frame.classList.add("has-image");
+      elements.size.textContent = `${width} × ${height} 像素`;
+      elements.exports.forEach(button => { button.disabled = false; });
+      setStatus(`生成完成 · ${(performance.now() - startedAt).toFixed(0)} ms`, "success");
+    } catch (error) {
+      setStatus(error.message, "error");
+    } finally {
+      if (y >= height || elements.status.classList.contains("error")) {
+        elements.render.disabled = false;
+      }
+    }
+  }
+
+  requestAnimationFrame(drawChunk);
+}
+
+function escapeXml(value) {
+  return value
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;")
+    .replaceAll("'", "&apos;");
+}
+
+function saveCode() {
+  let dimensions;
+  try {
+    dimensions = readDimensions();
+  } catch (error) {
+    setStatus(error.message, "error");
+    return;
+  }
+  const fields = [
+    ["C", elements.shared.value],
+    ["R", elements.red.value],
+    ["G", elements.green.value],
+    ["B", elements.blue.value]
+  ];
+  const body = fields.map(([name, value]) => `  <${name}>${escapeXml(value)}</${name}>`).join("\n");
+  const xml = `<?xml version="1.0" encoding="utf-8"?>\n<Code Width="${dimensions.width}" Height="${dimensions.height}">\n${body}\n</Code>`;
+  downloadBlob(new Blob([xml], { type: "application/xml;charset=utf-8" }), "create-picture.code");
+  setStatus("代码已保存。", "success");
+}
+
+function loadCode(file) {
+  file.text().then(text => {
+    const xml = new DOMParser().parseFromString(text, "application/xml");
+    if (xml.querySelector("parsererror")) {
+      throw new Error("文件不是有效的 XML .code 文件。");
+    }
+    const root = xml.documentElement;
+    if (root.tagName !== "Code") {
+      throw new Error("代码文件根节点必须是 <Code>。");
+    }
+    const getField = name => {
+      const element = root.querySelector(name);
+      if (!element) throw new Error(`代码文件缺少 <${name}> 节点。`);
+      return element.textContent;
+    };
+
+    elements.width.value = root.getAttribute("Width") ?? "";
+    elements.height.value = root.getAttribute("Height") ?? "";
+    elements.shared.value = getField("C");
+    elements.red.value = getField("R");
+    elements.green.value = getField("G");
+    elements.blue.value = getField("B");
+    setStatus(`已加载 ${file.name}。点击“生成图像”运行代码。`, "success");
+  }).catch(error => {
+    setStatus(error.message, "error");
+  });
+}
+
+function downloadBlob(blob, filename) {
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = filename;
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+function saveImage(format) {
+  if (!elements.frame.classList.contains("has-image")) return;
+  const mimeType = format === "jpeg" ? "image/jpeg" : "image/png";
+  elements.canvas.toBlob(blob => {
+    if (!blob) {
+      setStatus("浏览器无法导出此图像格式。", "error");
+      return;
+    }
+    downloadBlob(blob, `create-picture.${format === "jpeg" ? "jpg" : "png"}`);
+  }, mimeType, 0.92);
+}
+
+elements.render.addEventListener("click", renderPicture);
+elements.load.addEventListener("click", () => elements.file.click());
+elements.file.addEventListener("change", () => {
+  const [file] = elements.file.files;
+  if (file) loadCode(file);
+  elements.file.value = "";
+});
+elements.saveCode.addEventListener("click", saveCode);
+elements.exports.forEach(button => {
+  button.addEventListener("click", () => saveImage(button.dataset.imageFormat));
+});
+document.addEventListener("keydown", event => {
+  if ((event.ctrlKey || event.metaKey) && event.key === "Enter") {
+    event.preventDefault();
+    renderPicture();
+  }
+});
+
+renderPicture();
+  </script>
+</body>
+</html>

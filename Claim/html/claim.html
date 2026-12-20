@@ -1,0 +1,917 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#080c12">
+  <meta name="description" content="围地：在激光扫描中圈出空地，扩张你的领地。">
+  <title>围地 — Claim</title>
+  <style>
+@import url('https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Manrope:wght@400;500;600;700;800&family=Noto+Sans+SC:wght@400;500;600;700;800&display=swap');
+
+:root {
+  color-scheme: dark;
+  --bg: #080c12;
+  --panel: #0e141d;
+  --line: #202b38;
+  --muted: #78889a;
+  --text: #e8f0f7;
+  --cyan: #75e3f2;
+  --orange: #ff765e;
+  font-family: "Manrope", "Noto Sans SC", sans-serif;
+}
+
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  min-width: 320px;
+  min-height: 100vh;
+  color: var(--text);
+  background:
+    radial-gradient(ellipse at 50% 20%, rgba(35, 67, 83, .16), transparent 44%),
+    linear-gradient(180deg, #0a0f16 0%, var(--bg) 60%);
+}
+button { font: inherit; }
+.app-shell { width: min(1120px, calc(100% - 64px)); margin: 0 auto; }
+.topbar {
+  height: 74px; display: flex; align-items: center; justify-content: space-between;
+  border-bottom: 1px solid rgba(151, 177, 198, .12);
+}
+.brand { display: flex; align-items: center; gap: 11px; color: #eaf5fa; text-decoration: none; font-weight: 800; font-size: 15px; letter-spacing: .12em; }
+.brand-mark { width: 23px; height: 23px; position: relative; display: block; border: 1px solid #5cc5d5; transform: rotate(45deg); }
+.brand-mark i { position: absolute; display: block; height: 1px; background: #5cc5d5; left: 3px; right: 3px; top: 6px; }
+.brand-mark i:nth-child(2) { top: 11px; left: 7px; }
+.brand-mark i:nth-child(3) { top: 16px; }
+.brand-en { display: block; font: 9px "DM Mono", monospace; color: #75899b; letter-spacing: .24em; margin-top: 2px; }
+.topbar-note { color: #66788a; font: 10px "DM Mono", monospace; letter-spacing: .16em; }
+.live-dot, .board-pip { display: inline-block; width: 6px; height: 6px; margin-right: 7px; border-radius: 50%; background: #72dfbd; box-shadow: 0 0 9px rgba(114,223,189,.65); vertical-align: 1px; }
+.icon-button { display: flex; align-items: center; gap: 8px; border: 0; color: #7e91a4; background: transparent; padding: 8px 0 8px 8px; font-size: 11px; cursor: pointer; }
+.icon-button:hover { color: #d3e2ec; }
+.icon-button svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+.intro { padding: 46px 0 29px; }
+.eyebrow, .section-kicker { color: #77899c; font: 10px "DM Mono", monospace; letter-spacing: .17em; }
+.eyebrow span { color: var(--cyan); margin-right: 7px; }
+h1 { margin: 13px 0 8px; font-size: clamp(29px, 4vw, 42px); letter-spacing: -.055em; line-height: 1.22; font-weight: 700; }
+h1 span { color: var(--cyan); }
+.intro p { color: #8493a3; font-size: 13px; margin: 0; letter-spacing: .015em; }
+.game-layout { display: grid; grid-template-columns: minmax(0, 1fr) 286px; gap: 30px; align-items: start; }
+.board-wrap { min-width: 0; }
+.board-topline { height: 34px; display: flex; align-items: flex-start; justify-content: space-between; color: #99aaba; font-size: 11px; }
+.board-label { font-weight: 600; }
+.board-pip { width: 6px; height: 6px; background: var(--cyan); box-shadow: 0 0 10px rgba(117,227,242,.6); }
+.board-meta { color: #66788a; font: 9px "DM Mono", monospace; letter-spacing: .12em; }
+.board-meta span { margin-left: 8px; color: #9cabb9; }
+.board-frame { position: relative; width: 100%; aspect-ratio: 1; background: #0d141c; border: 1px solid #2b3a49; box-shadow: 0 18px 50px rgba(0,0,0,.32), inset 0 0 0 5px rgba(255,255,255,.012); }
+canvas { width: 100%; height: 100%; display: block; }
+.board-corner { position: absolute; width: 10px; height: 10px; pointer-events: none; border-color: #83dfea; border-style: solid; opacity: .8; }
+.corner-tl { top: -1px; left: -1px; border-width: 1px 0 0 1px; }
+.corner-tr { top: -1px; right: -1px; border-width: 1px 1px 0 0; }
+.corner-bl { bottom: -1px; left: -1px; border-width: 0 0 1px 1px; }
+.corner-br { bottom: -1px; right: -1px; border-width: 0 1px 1px 0; }
+.board-footer { height: 45px; display: flex; align-items: center; gap: 7px; color: #8493a1; font-size: 10px; }
+kbd { display: inline-flex; height: 18px; min-width: 19px; align-items: center; justify-content: center; padding: 0 4px; border: 1px solid #34404d; border-radius: 3px; color: #b7c5cf; background: #141c25; font: 9px "DM Mono", monospace; box-shadow: 0 1px 0 #070a0e; }
+.footer-divider { height: 13px; width: 1px; background: #293441; margin: 0 7px; }
+.sidebar { display: flex; flex-direction: column; gap: 14px; }
+.stat-card { border: 1px solid #202c38; background: linear-gradient(145deg, rgba(17,25,35,.96), rgba(12,18,26,.96)); padding: 17px 18px; }
+.card-heading { display: flex; align-items: center; justify-content: space-between; color: #a7b5c2; font-size: 11px; }
+.target-tag { color: #6e8495; font: 9px "DM Mono", monospace; }
+.percent-line { display: flex; align-items: baseline; margin: 12px 0 8px; }
+.percent-line strong { color: #e9f4f8; font: 500 43px/.95 "DM Mono", monospace; letter-spacing: -.08em; }
+.percent-line span { color: #83dce7; font: 15px "DM Mono", monospace; margin-left: 4px; }
+.progress-track { height: 4px; position: relative; background: #263440; }
+.progress-track > div { height: 100%; width: 0; background: linear-gradient(90deg, #54bfce, #91f0e2); box-shadow: 0 0 10px rgba(95,210,219,.35); transition: width .18s ease-out; }
+.target-marker { position: absolute; top: -3px; left: 96%; height: 10px; border-left: 1px dashed #ff947f; }
+.progress-card p { margin: 10px 0 0; color: #728393; font-size: 10px; }
+.threat-card { padding-bottom: 13px; }
+.threat-value { color: #ff9179; font: 9px "DM Mono", monospace; }
+.threat-value i { display: inline-block; width: 5px; height: 5px; border-radius: 50%; background: #ff775f; margin-right: 4px; box-shadow: 0 0 8px #ff775f; }
+.threat-visual { position: relative; height: 63px; overflow: hidden; margin: 10px 0 5px; background-image: linear-gradient(rgba(99,131,151,.07) 1px, transparent 1px), linear-gradient(90deg, rgba(99,131,151,.07) 1px, transparent 1px); background-size: 14px 14px; }
+.threat-hub { position: absolute; top: 31px; left: 50%; width: 7px; height: 7px; border-radius: 50%; background: #ff826b; box-shadow: 0 0 12px 4px rgba(255,111,85,.3); }
+.threat-line { position: absolute; left: 50%; top: 34px; width: 90px; height: 1px; transform-origin: left center; background: linear-gradient(90deg, rgba(255,104,77,.9), rgba(255,104,77,0)); box-shadow: 0 0 6px rgba(255,104,77,.45); }
+.line-one { transform: rotate(-166deg); }.line-two { transform: rotate(-176deg); }.line-three { transform: rotate(-186deg); }.line-four { transform: rotate(-196deg); }.line-five { transform: rotate(-206deg); }
+.threat-card p { color: #7d8d9c; font-size: 10px; line-height: 1.7; margin: 7px 0 0; }
+.howto { padding: 8px 2px 2px; }
+.section-kicker { font-size: 9px; margin-bottom: 13px; }
+.howto-row { display: flex; align-items: flex-start; gap: 12px; margin: 0 0 12px; }
+.step-number { color: #5b7788; font: 10px "DM Mono", monospace; padding-top: 2px; }
+.howto-row strong { display: block; font-size: 11px; font-weight: 600; color: #bac8d1; }
+.howto-row small { display: block; color: #718191; font-size: 9px; margin-top: 3px; }
+.action-row { display: flex; align-items: center; gap: 12px; margin-top: 2px; }
+.primary-button { display: flex; flex: 1; align-items: center; justify-content: center; gap: 8px; height: 39px; color: #082026; border: 1px solid #8ce9e7; background: linear-gradient(135deg, #7be0e6, #a5eedb); font-size: 11px; font-weight: 700; cursor: pointer; box-shadow: 0 4px 17px rgba(75,204,205,.12); transition: filter .15s, transform .15s; }
+.primary-button:hover { filter: brightness(1.08); transform: translateY(-1px); }
+.primary-button svg { width: 14px; height: 14px; fill: currentColor; }
+.primary-button kbd { color: #19505a; border-color: rgba(15,76,83,.26); background: rgba(255,255,255,.25); box-shadow: none; }
+.best-score { color: #6e8091; font: 8px "DM Mono", monospace; letter-spacing: .12em; white-space: nowrap; }
+.best-score strong { color: #b6c8d3; font-weight: 500; font-size: 11px; margin-left: 3px; }
+.sidebar-foot { border-top: 1px solid #1b2631; padding-top: 12px; color: #57697a; font-size: 9px; }
+.page-footer { display: flex; justify-content: space-between; border-top: 1px solid rgba(151,177,198,.1); padding: 18px 0 23px; margin-top: 16px; color: #536474; font: 8px "DM Mono", monospace; letter-spacing: .09em; }
+.page-footer span:nth-child(2) { font-family: "Noto Sans SC", sans-serif; letter-spacing: 0; }
+.mobile-pause { display: none; }
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; }
+.touch-controls { display: none; }
+
+@media (max-width: 760px) {
+  .app-shell { width: min(600px, calc(100% - 32px)); }
+  .topbar { height: 62px; }
+  .intro { padding: 32px 0 22px; }
+  .intro p { font-size: 12px; line-height: 1.7; max-width: 440px; }
+  .game-layout { grid-template-columns: minmax(0, 1fr); gap: 15px; }
+  .board-footer { height: 38px; }
+  .touch-controls { display: grid; width: 146px; grid-template-columns: repeat(3, 42px); grid-template-rows: repeat(2, 38px); gap: 5px; justify-content: center; margin: 0 auto 8px; }
+  .touch-controls button { border: 1px solid #344552; border-radius: 4px; background: linear-gradient(145deg, #17222d, #101820); color: #b7d5de; font-size: 17px; touch-action: none; user-select: none; }
+  .touch-controls button:active { background: #24515b; color: #e9fcff; }
+  .touch-controls button:nth-child(1) { grid-column: 2; grid-row: 1; }
+  .touch-controls button:nth-child(2) { grid-column: 1; grid-row: 2; }
+  .touch-controls button:nth-child(3) { grid-column: 2; grid-row: 2; }
+  .touch-controls button:nth-child(4) { grid-column: 3; grid-row: 2; }
+  .sidebar { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .progress-card, .threat-card { min-height: 145px; }
+  .howto { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; padding-top: 6px; }
+  .section-kicker { grid-column: 1/-1; margin-bottom: 0; }
+  .howto-row { gap: 7px; margin-bottom: 0; }
+  .howto-row small { line-height: 1.5; }
+  .action-row, .sidebar-foot { grid-column: 1 / -1; }
+  .sidebar-foot { display: none; }
+  .page-footer { margin-top: 10px; }
+}
+@media (max-width: 430px) {
+  .app-shell { width: calc(100% - 24px); }
+  .topbar-note { font-size: 8px; }
+  .intro { padding-top: 27px; }
+  .eyebrow { font-size: 8px; }
+  .board-meta { font-size: 8px; }
+  .board-footer { font-size: 9px; }
+  .board-footer > span:first-child { display: flex; align-items: center; gap: 3px; }
+  .board-footer > span:first-child kbd { min-width: 16px; height: 16px; font-size: 8px; }
+  .mobile-pause { display: block; margin-left: auto; color: #a8b8c5; border: 1px solid #2b3946; background: #111922; border-radius: 3px; padding: 5px 9px; font-size: 9px; }
+  .footer-divider, .board-footer > span:nth-child(3) { display: none; }
+  .stat-card { padding: 13px; }
+  .percent-line strong { font-size: 37px; }
+  .howto-row strong { font-size: 10px; }
+  .howto-row small { font-size: 8px; }
+  .page-footer { font-size: 7px; }
+}
+
+  </style>
+</head>
+<body>
+  <main class="app-shell">
+    <header class="topbar">
+      <a class="brand" href="./" aria-label="围地首页">
+        <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>
+        <span>围地<span class="brand-en">CLAIM</span></span>
+      </a>
+      <div class="topbar-note"><span class="live-dot"></span> ARCADE / 01</div>
+      <button class="icon-button" id="soundButton" type="button" aria-label="切换音效" title="切换音效">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10v4h4l5 4V6l-5 4H4Zm12-1.5a5 5 0 0 1 0 7m2.5-9.5a8.5 8.5 0 0 1 0 12"/></svg>
+        <span id="soundLabel">音效关闭</span>
+      </button>
+    </header>
+
+    <section class="intro">
+      <div class="eyebrow"><span>01</span> THE ART OF CLAIMING SPACE</div>
+      <h1>把空地，变成<span>你的领地。</span></h1>
+      <p>沿边框巡航，切入空地画出轨迹。避开扫描线，回到边框完成围地。</p>
+    </section>
+
+    <section class="game-layout" aria-label="围地游戏">
+      <div class="board-wrap">
+        <div class="board-topline">
+          <div class="board-label"><span class="board-pip"></span><span id="modeLabel">边框巡航</span></div>
+          <div class="board-meta">FIELD <span>900 × 900</span></div>
+        </div>
+        <div class="board-frame">
+          <canvas id="game" aria-label="围地游戏场地" role="img"></canvas>
+          <div class="board-corner corner-tl"></div><div class="board-corner corner-tr"></div>
+          <div class="board-corner corner-bl"></div><div class="board-corner corner-br"></div>
+        </div>
+        <div class="touch-controls" aria-label="触屏方向控制">
+          <button type="button" data-key="ArrowUp" aria-label="向上">↑</button>
+          <button type="button" data-key="ArrowLeft" aria-label="向左">←</button>
+          <button type="button" data-key="ArrowDown" aria-label="向下">↓</button>
+          <button type="button" data-key="ArrowRight" aria-label="向右">→</button>
+        </div>
+        <div class="board-footer">
+          <span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> 或方向键移动</span>
+          <span class="footer-divider"></span>
+          <span>按 <kbd>ESC</kbd> 暂停</span>
+          <button class="mobile-pause" id="pauseButton" type="button">暂停</button>
+        </div>
+      </div>
+
+      <aside class="sidebar">
+        <section class="stat-card progress-card">
+          <div class="card-heading"><span>领地进度</span><span class="target-tag">目标 96%</span></div>
+          <div class="percent-line"><strong id="percent">0</strong><span>%</span></div>
+          <div class="progress-track"><div id="progressBar"></div><span class="target-marker"></span></div>
+          <p id="progressHint">再圈出 96% 的场地即可通关</p>
+        </section>
+
+        <section class="stat-card threat-card">
+          <div class="card-heading"><span>危险等级</span><span class="threat-value"><i></i> 扫描中</span></div>
+          <div class="threat-visual" aria-hidden="true">
+            <span class="threat-line line-one"></span><span class="threat-line line-two"></span>
+            <span class="threat-line line-three"></span><span class="threat-line line-four"></span>
+            <span class="threat-line line-five"></span><span class="threat-hub"></span>
+          </div>
+          <p>5 根激光持续扫动<br>轨迹被扫中，即刻结束</p>
+        </section>
+
+        <section class="howto">
+          <div class="section-kicker">HOW TO PLAY</div>
+          <div class="howto-row"><span class="step-number">01</span><div><strong>沿边框移动</strong><small>方向键控制圆点巡航</small></div></div>
+          <div class="howto-row"><span class="step-number">02</span><div><strong>切入空地</strong><small>朝场地内部移动，画出轨迹</small></div></div>
+          <div class="howto-row"><span class="step-number">03</span><div><strong>安全回框</strong><small>闭合轨迹，圈出你的领地</small></div></div>
+        </section>
+
+        <div class="action-row">
+          <button class="primary-button" id="restartButton" type="button">
+            <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M16.4 7A7 7 0 1 0 17 10h-2a5 5 0 1 1-1.5-3.5L11 9h6V3l-2.6 2.6Z"/></svg>
+            重新开始 <kbd>R</kbd>
+          </button>
+          <div class="best-score">BEST <strong id="bestScore">—</strong></div>
+        </div>
+        <div class="sidebar-foot">一笔定胜负。保持移动，保持专注。</div>
+      </aside>
+    </section>
+
+    <footer class="page-footer"><span>CLAIM YOUR SPACE</span><span>一款关于空间与勇气的小游戏</span><span>HTML5 EDITION</span></footer>
+  </main>
+  <div class="sr-only" id="announcement" aria-live="polite"></div>
+  <script>
+(() => {
+  "use strict";
+
+  const SIZE = 900;
+  const SPEED = 240;
+  const STEP = 1 / 240;
+  const MAX_DT = 0.05;
+  const DOT = 6;
+  const PAINTED = 1;
+  const FREE = 0;
+  const $ = (id) => document.getElementById(id);
+  const canvas = $("game");
+  const ctx = canvas.getContext("2d", { alpha: false });
+  const held = new Set();
+  const axisDirs = [{ x: 1, y: 0 }, { x: 0, y: 1 }, { x: -1, y: 0 }, { x: 0, y: -1 }];
+  const cfg = {
+    diveThreshold: .35, diveClearance: 26, diveProbe: 8, blockRadius: .9,
+    contactGap: 1, firstGrace: 12, minArea: 400, selfHit: 6.5,
+    trailDecimate: 2, scanTrailHit: 2.5, winRemain: .04,
+    scanSpeed: 70, scanMargin: 90, scanSpinMin: .35, scanSpinMax: .75,
+    scanWobbleMin: .5, scanWobbleMax: 1.1, scanWobbleLimit: .075,
+    scanChangeMin: 1.6, scanChangeMax: 3.2, scanFanStep: .2,
+  };
+
+  const add = (a, b) => ({ x: a.x + b.x, y: a.y + b.y });
+  const sub = (a, b) => ({ x: a.x - b.x, y: a.y - b.y });
+  const mul = (a, n) => ({ x: a.x * n, y: a.y * n });
+  const dot = (a, b) => a.x * b.x + a.y * b.y;
+  const length = (a) => Math.hypot(a.x, a.y);
+  const same = (a, b, e = 1e-7) => Math.abs(a.x - b.x) < e && Math.abs(a.y - b.y) < e;
+  const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+  const random = (lo, hi) => lo + Math.random() * (hi - lo);
+  const distSq = (a, b) => (a.x - b.x) ** 2 + (a.y - b.y) ** 2;
+
+  function distToSegmentSq(p, a, b) {
+    const ab = sub(b, a), denom = dot(ab, ab);
+    if (denom < 1e-12) return distSq(p, a);
+    const t = clamp(dot(sub(p, a), ab) / denom, 0, 1);
+    return distSq(p, add(a, mul(ab, t)));
+  }
+  function cross(o, a, b) { return (a.x - o.x) * (b.y - o.y) - (a.y - o.y) * (b.x - o.x); }
+  function onSegment(a, b, p) {
+    return p.x >= Math.min(a.x, b.x) - 1e-9 && p.x <= Math.max(a.x, b.x) + 1e-9 &&
+      p.y >= Math.min(a.y, b.y) - 1e-9 && p.y <= Math.max(a.y, b.y) + 1e-9;
+  }
+  function intersects(a, b, c, d) {
+    const c1 = cross(a, b, c), c2 = cross(a, b, d), c3 = cross(c, d, a), c4 = cross(c, d, b);
+    if (((c1 > 0 && c2 < 0) || (c1 < 0 && c2 > 0)) &&
+        ((c3 > 0 && c4 < 0) || (c3 < 0 && c4 > 0))) return true;
+    return (Math.abs(c1) < 1e-9 && onSegment(a, b, c)) ||
+      (Math.abs(c2) < 1e-9 && onSegment(a, b, d)) ||
+      (Math.abs(c3) < 1e-9 && onSegment(c, d, a)) ||
+      (Math.abs(c4) < 1e-9 && onSegment(c, d, b));
+  }
+  function segmentDistanceSq(a, b, c, d) {
+    if (intersects(a, b, c, d)) return 0;
+    return Math.min(distToSegmentSq(a, c, d), distToSegmentSq(b, c, d),
+      distToSegmentSq(c, a, b), distToSegmentSq(d, a, b));
+  }
+  function snapAxis(v) {
+    if (Math.abs(v.x) < 1e-9 && Math.abs(v.y) < 1e-9) return { x: 0, y: 0 };
+    return Math.abs(v.x) >= Math.abs(v.y)
+      ? { x: Math.sign(v.x), y: 0 } : { x: 0, y: Math.sign(v.y) };
+  }
+  function shoelace(poly) {
+    let sum = 0;
+    for (let i = 0; i < poly.length; i++) {
+      const a = poly[i], b = poly[(i + 1) % poly.length];
+      sum += a.x * b.y - b.x * a.y;
+    }
+    return sum / 2;
+  }
+
+  class PaintGrid {
+    constructor() { this.cells = new Uint8Array(SIZE * SIZE); this.shapes = []; this.painted = 0; }
+    reset() { this.cells.fill(0); this.shapes.length = 0; this.painted = 0; }
+    freeAt(x, y) { return x >= 0 && x < SIZE && y >= 0 && y < SIZE && this.cells[y * SIZE + x] === FREE; }
+    isFree(p) { return this.freeAt(Math.floor(p.x), Math.floor(p.y)); }
+    paintedAt(index) { return this.cells[index] === PAINTED; }
+    mark(x, y) {
+      const i = y * SIZE + x;
+      if (this.cells[i]) return 0;
+      this.cells[i] = PAINTED;
+      return 1;
+    }
+    addPolygon(poly, trail) {
+      let added = 0;
+      for (let y = 0; y < SIZE; y++) {
+        const yc = y + .5, xs = [];
+        for (let i = 0; i < poly.length; i++) {
+          const a = poly[i], b = poly[(i + 1) % poly.length];
+          if ((a.y <= yc && b.y > yc) || (b.y <= yc && a.y > yc)) {
+            xs.push(a.x + (yc - a.y) / (b.y - a.y) * (b.x - a.x));
+          }
+        }
+        xs.sort((a, b) => a - b);
+        for (let k = 0; k + 1 < xs.length; k += 2) {
+          const x0 = Math.max(0, Math.ceil(xs[k] - .5));
+          const x1 = Math.min(SIZE - 1, Math.floor(xs[k + 1] - .5));
+          for (let x = x0; x <= x1; x++) added += this.mark(x, y);
+        }
+      }
+      for (let i = 1; i < trail.length; i++) {
+        let x0 = clamp(Math.floor(trail[i - 1].x), 0, SIZE - 1);
+        let y0 = clamp(Math.floor(trail[i - 1].y), 0, SIZE - 1);
+        const x1 = clamp(Math.floor(trail[i].x), 0, SIZE - 1);
+        const y1 = clamp(Math.floor(trail[i].y), 0, SIZE - 1);
+        const dx = Math.abs(x1 - x0), sx = x0 < x1 ? 1 : -1;
+        const dy = -Math.abs(y1 - y0), sy = y0 < y1 ? 1 : -1;
+        let err = dx + dy;
+        while (true) {
+          added += this.mark(x0, y0);
+          if (x0 === x1 && y0 === y1) break;
+          const e2 = 2 * err;
+          if (e2 >= dy) { err += dy; x0 += sx; }
+          if (e2 <= dx) { err += dx; y0 += sy; }
+        }
+      }
+      this.painted += added;
+      this.shapes.push(poly.map((p) => ({ ...p })));
+    }
+    get ratio() { return this.painted / this.cells.length; }
+  }
+
+  class Boundary {
+    constructor(paint) { this.paint = paint; this.reset(); }
+    reset() { this.pts = [{ x: 0, y: 0 }, { x: SIZE, y: 0 }, { x: SIZE, y: SIZE }, { x: 0, y: SIZE }]; this.rebuild(); }
+    rebuild() {
+      const clean = [];
+      for (const p of this.pts) if (!clean.length || !same(clean[clean.length - 1], p, 1e-6)) clean.push(p);
+      while (clean.length > 3 && same(clean[0], clean[clean.length - 1], 1e-6)) clean.pop();
+      this.pts = clean;
+      this.cum = [0];
+      for (let i = 0; i < clean.length; i++) this.cum.push(this.cum[i] + length(sub(clean[(i + 1) % clean.length], clean[i])));
+      this.total = this.cum[this.cum.length - 1];
+      this.normalSigns = new Array(clean.length).fill(0);
+    }
+    wrap(s) { const m = s % this.total; return m < 0 ? m + this.total : m; }
+    segmentAt(s) {
+      s = this.wrap(s);
+      let lo = 0, hi = this.pts.length - 1;
+      while (lo < hi) { const mid = Math.floor((lo + hi + 1) / 2); if (this.cum[mid] <= s) lo = mid; else hi = mid - 1; }
+      return lo;
+    }
+    pointAt(s) {
+      s = this.wrap(s);
+      const i = this.segmentAt(s), a = this.pts[i], b = this.pts[(i + 1) % this.pts.length];
+      const seg = this.cum[i + 1] - this.cum[i];
+      return add(a, mul(sub(b, a), seg ? (s - this.cum[i]) / seg : 0));
+    }
+    tangentAt(s) {
+      const i = this.segmentAt(s), v = sub(this.pts[(i + 1) % this.pts.length], this.pts[i]);
+      return mul(v, 1 / (length(v) || 1));
+    }
+    inwardNormalOf(i) {
+      i = (i % this.pts.length + this.pts.length) % this.pts.length;
+      const a = this.pts[i], b = this.pts[(i + 1) % this.pts.length], v = sub(b, a), len = length(v) || 1;
+      const base = { x: -v.y / len, y: v.x / len };
+      if (!this.normalSigns[i]) {
+        const mid = mul(add(a, b), .5);
+        this.normalSigns[i] = this.paint.isFree(add(mid, mul(base, 4))) ? 1 : -1;
+      }
+      return mul(base, this.normalSigns[i]);
+    }
+    inwardAt(s) { return this.inwardNormalOf(this.segmentAt(s)); }
+    project(p) {
+      let bestS = 0, bestD = Infinity;
+      for (let i = 0; i < this.pts.length; i++) {
+        const a = this.pts[i], b = this.pts[(i + 1) % this.pts.length], ab = sub(b, a);
+        const t = clamp(dot(sub(p, a), ab) / (dot(ab, ab) || 1), 0, 1);
+        const q = add(a, mul(ab, t)), d = distSq(p, q);
+        if (d < bestD) { bestD = d; bestS = this.cum[i] + length(ab) * t; }
+      }
+      return this.wrap(bestS);
+    }
+    walk(from, to) {
+      from = this.wrap(from);
+      const span = this.wrap(this.wrap(to) - from);
+      const out = [this.pointAt(from)];
+      if (span < 1e-8) return out;
+      let target = from + span;
+      for (let i = 1; i <= 2 * this.pts.length; i++) {
+        let arc = this.cum[i % this.pts.length] + Math.floor(i / this.pts.length) * this.total;
+        if (i === this.pts.length) arc = this.total;
+        if (arc > from + 1e-9 && arc < target - 1e-9) out.push(this.pts[i % this.pts.length]);
+      }
+      const end = this.pointAt(target);
+      if (!same(out[out.length - 1], end)) out.push(end);
+      return out;
+    }
+    capture(sA, sB, trail) {
+      const fwdBA = this.wrap(sA - sB);
+      if (fwdBA < 1e-8 || this.total - fwdBA < 1e-8) return { poly: [], loop: this.pts };
+      let kept, short;
+      if (fwdBA >= this.total / 2) {
+        kept = this.walk(sB, sA);
+        short = this.walk(sA, sB).reverse();
+      } else {
+        short = this.walk(sB, sA);
+        kept = this.walk(sA, sB).reverse();
+      }
+      const poly = trail.map((p) => ({ ...p }));
+      for (let i = 1; i < short.length - 1; i++) poly.push(short[i]);
+      while (poly.length > 2 && same(poly[0], poly[poly.length - 1])) poly.pop();
+      const loop = kept.map((p) => ({ ...p }));
+      for (let i = 1; i < trail.length; i++) loop.push({ ...trail[i] });
+      while (loop.length > 3 && same(loop[0], loop[loop.length - 1])) loop.pop();
+      return { poly, loop };
+    }
+    apply(loop) { this.pts = loop; this.rebuild(); }
+  }
+
+  class Scanner {
+    constructor(bound, paint) { this.bound = bound; this.paint = paint; this.reset(); }
+    reset() {
+      this.hub = { x: SIZE * .3, y: SIZE * .7 };
+      const dir = -Math.PI / 4 + random(-.52, .52);
+      this.vel = { x: Math.cos(dir), y: Math.sin(dir) };
+      this.angle = random(0, Math.PI * 2);
+      this.spin = (Math.random() < .5 ? -1 : 1) * random(cfg.scanSpinMin, cfg.scanSpinMax);
+      this.wobble = Array(5).fill(0);
+      this.wobbleSign = Array.from({ length: 5 }, () => Math.random() < .5 ? -1 : 1);
+      this.wobbleRate = Array.from({ length: 5 }, () => random(cfg.scanWobbleMin, cfg.scanWobbleMax));
+      this.timer = random(cfg.scanChangeMin, cfg.scanChangeMax);
+      this.segments = [];
+      this.rebuild();
+    }
+    update(dt) {
+      this.timer -= dt;
+      if (this.timer <= 0) {
+        const a = random(0, Math.PI * 2);
+        this.vel = { x: Math.cos(a), y: Math.sin(a) };
+        this.spin = (Math.random() < .5 ? -1 : 1) * random(cfg.scanSpinMin, cfg.scanSpinMax);
+        for (let i = 0; i < 5; i++) {
+          this.wobbleRate[i] = random(cfg.scanWobbleMin, cfg.scanWobbleMax);
+          this.wobbleSign[i] = Math.random() < .5 ? -1 : 1;
+        }
+        this.timer = random(cfg.scanChangeMin, cfg.scanChangeMax);
+      }
+      this.moveHub(dt);
+      this.angle += this.spin * dt;
+      for (let i = 0; i < 5; i++) {
+        this.wobble[i] += this.wobbleSign[i] * this.wobbleRate[i] * dt;
+        if (this.wobble[i] > cfg.scanWobbleLimit) { this.wobble[i] = cfg.scanWobbleLimit; this.wobbleSign[i] = -1; }
+        if (this.wobble[i] < -cfg.scanWobbleLimit) { this.wobble[i] = -cfg.scanWobbleLimit; this.wobbleSign[i] = 1; }
+      }
+      this.rebuild();
+    }
+    moveHub(dt) {
+      const lo = cfg.scanMargin, hi = SIZE - cfg.scanMargin;
+      let nx = this.hub.x + this.vel.x * cfg.scanSpeed * dt;
+      let ny = this.hub.y + this.vel.y * cfg.scanSpeed * dt;
+      if (nx < lo) { nx = lo; this.vel.x = Math.abs(this.vel.x); }
+      else if (nx > hi) { nx = hi; this.vel.x = -Math.abs(this.vel.x); }
+      if (ny < lo) { ny = lo; this.vel.y = Math.abs(this.vel.y); }
+      else if (ny > hi) { ny = hi; this.vel.y = -Math.abs(this.vel.y); }
+      let candidate = { x: nx, y: ny };
+      if (!this.paint.isFree(candidate)) {
+        const sx = { x: nx, y: this.hub.y }, sy = { x: this.hub.x, y: ny };
+        if (this.paint.isFree(sx)) candidate = sx;
+        else if (this.paint.isFree(sy)) candidate = sy;
+        else {
+          candidate = this.hub;
+          const a = random(0, Math.PI * 2);
+          this.vel = { x: Math.cos(a), y: Math.sin(a) };
+        }
+      }
+      this.hub = candidate;
+    }
+    chord(angle) {
+      const lx = Math.cos(angle), ly = Math.sin(angle), ts = [];
+      for (let i = 0; i < this.bound.pts.length; i++) {
+        const v = this.bound.pts[i], w = this.bound.pts[(i + 1) % this.bound.pts.length];
+        const ex = w.x - v.x, ey = w.y - v.y, den = lx * ey - ly * ex;
+        if (Math.abs(den) < 1e-9) continue;
+        const wx = v.x - this.hub.x, wy = v.y - this.hub.y;
+        const t = (wx * ey - wy * ex) / den, u = (wx * ly - wy * lx) / den;
+        if (u >= -1e-9 && u <= 1 + 1e-9) ts.push(t);
+      }
+      ts.sort((a, b) => a - b);
+      const unique = [];
+      for (const t of ts) if (!unique.length || t - unique[unique.length - 1] > 1e-6) unique.push(t);
+      let lo = 0, hi = 0, found = false;
+      for (let i = 0; i + 1 < unique.length; i += 2) {
+        if (unique[i] <= 0 && unique[i + 1] >= 0) { lo = unique[i]; hi = unique[i + 1]; found = true; break; }
+      }
+      if (!found) {
+        let best = 0;
+        for (let i = 0; i + 1 < unique.length; i += 2) {
+          const span = unique[i + 1] - unique[i];
+          if (span > best) { best = span; lo = unique[i]; hi = unique[i + 1]; }
+        }
+        if (best < 1e-6) return null;
+      }
+      return [add(this.hub, { x: lx * lo, y: ly * lo }), add(this.hub, { x: lx * hi, y: ly * hi })];
+    }
+    rebuild() {
+      this.segments = [];
+      for (let i = 0; i < 5; i++) {
+        const angle = this.angle + (i - 2) * cfg.scanFanStep + this.wobble[i];
+        const line = this.chord(angle);
+        if (line) this.segments.push({ a: line[0], b: line[1] });
+      }
+    }
+    hitsTrail(trail, radius) {
+      const rr = radius * radius;
+      for (const s of this.segments) for (let i = 1; i < trail.length; i++) {
+        if (segmentDistanceSq(s.a, s.b, trail[i - 1], trail[i]) <= rr) return true;
+      }
+      return false;
+    }
+  }
+
+  class Game {
+    constructor() {
+      this.paint = new PaintGrid();
+      this.bound = new Boundary(this.paint);
+      this.scanner = new Scanner(this.bound, this.paint);
+      this.reset();
+    }
+    reset() {
+      this.paint.reset();
+      this.bound.reset();
+      this.scanner.reset();
+      this.trail = [];
+      this.mode = "frame";
+      this.s = SIZE / 2;
+      this.sign = 1;
+      this.signBeforeDive = 1;
+      this.sAtDive = this.s;
+      this.pos = this.bound.pointAt(this.s);
+      this.dir = this.bound.tangentAt(this.s);
+      this.escapeDir = { ...this.dir };
+      this.escapeLeft = 0;
+      this.trailLength = 0;
+      this.won = false;
+      this.noEntry = false;
+      this.dead = false;
+      this.paused = false;
+      this.updateUI();
+      announce("新游戏开始");
+    }
+    step(dt, keys) {
+      const len = length(keys);
+      if (len > 1e-9) keys = mul(keys, 1 / len);
+      keys = snapAxis(keys);
+      this.keys = keys;
+      if (this.won || this.dead || this.paused) return;
+      this.scanner.update(dt);
+      if (this.mode === "frame") this.stepFrame(dt, keys);
+      else this.stepField(dt, keys);
+      if (this.mode === "field" && this.scanner.hitsTrail(this.trail, cfg.scanTrailHit)) {
+        this.dead = true;
+        playTone("danger");
+        announce("轨迹被扫描线击中，游戏结束");
+      }
+    }
+    pathClear(dir) {
+      for (let d = 2; d <= cfg.diveClearance; d += 2) {
+        const p = add(this.pos, mul(dir, d));
+        if (p.x < 0 || p.x > SIZE || p.y < 0 || p.y > SIZE || !this.paint.isFree(p)) return false;
+      }
+      return true;
+    }
+    tryDive(preferred) {
+      const p = snapAxis(preferred);
+      if (!length(p)) return null;
+      if (this.pathClear(p)) return p;
+      for (const dir of axisDirs) if (!same(dir, p) && this.pathClear(dir)) return dir;
+      return null;
+    }
+    stepFrame(dt, keys) {
+      const tangent = this.bound.tangentAt(this.s), inward = this.bound.inwardAt(this.s);
+      const tangential = dot(keys, tangent), into = dot(keys, inward);
+      if (into > cfg.diveThreshold) {
+        const dir = this.tryDive(keys);
+        if (dir) { this.startDive(dir); return; }
+      }
+      if (Math.abs(tangential) > 1e-6) this.sign = tangential > 0 ? 1 : -1;
+      this.s = this.bound.wrap(this.s + this.sign * SPEED * dt);
+      this.pos = this.bound.pointAt(this.s);
+      this.dir = mul(tangent, this.sign);
+    }
+    startDive(dir) {
+      this.mode = "field";
+      this.signBeforeDive = this.sign;
+      this.sAtDive = this.s;
+      this.pos = this.bound.pointAt(this.s);
+      this.dir = dir;
+      this.trail = [{ ...this.pos }];
+      this.trailLength = 0;
+      this.escapeDir = dir;
+      this.escapeLeft = cfg.diveClearance;
+    }
+    cancelDive() {
+      this.mode = "frame";
+      this.s = this.sAtDive;
+      this.sign = this.signBeforeDive;
+      this.pos = this.bound.pointAt(this.s);
+      this.dir = mul(this.bound.tangentAt(this.s), this.sign);
+      this.trail = [];
+      this.trailLength = 0;
+      this.escapeLeft = 0;
+    }
+    appendTrail(p, force = false) {
+      const last = this.trail[this.trail.length - 1];
+      if (last && (distSq(p, last) < .0001 || (!force && distSq(p, last) < cfg.trailDecimate ** 2))) return;
+      this.trail.push({ ...p });
+    }
+    nearPainted(p, r) {
+      const x0 = clamp(Math.floor(p.x - r), 0, SIZE - 1), x1 = clamp(Math.ceil(p.x + r), 0, SIZE - 1);
+      const y0 = clamp(Math.floor(p.y - r), 0, SIZE - 1), y1 = clamp(Math.ceil(p.y + r), 0, SIZE - 1);
+      for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
+        if ((x + .5 - p.x) ** 2 + (y + .5 - p.y) ** 2 <= r * r && this.paint.paintedAt(y * SIZE + x)) return true;
+      }
+      return false;
+    }
+    hitsOwnTrail(from, to) {
+      const rr = cfg.selfHit ** 2;
+      for (let i = 1; i < this.trail.length; i++) {
+        const a = this.trail[i - 1], b = this.trail[i];
+        if (distToSegmentSq(from, a, b) <= rr) continue;
+        if (segmentDistanceSq(from, to, a, b) <= rr) return true;
+      }
+      return false;
+    }
+    stepField(dt, keys) {
+      const step = SPEED * dt, dirBefore = { ...this.dir };
+      const escaping = this.escapeLeft > 0;
+      if (escaping) {
+        if (length(keys) && dot(keys, this.escapeDir) < -.9) { this.cancelDive(); return; }
+        this.dir = { ...this.escapeDir };
+        this.escapeLeft -= step;
+      } else if (length(keys) && dot(keys, this.dir) >= -1e-9) this.dir = keys;
+
+      let nx = this.pos.x + this.dir.x * step, ny = this.pos.y + this.dir.y * step;
+      let hitEdge = false;
+      if (nx < 0) { nx = 0; hitEdge = true; } else if (nx > SIZE) { nx = SIZE; hitEdge = true; }
+      if (ny < 0) { ny = 0; hitEdge = true; } else if (ny > SIZE) { ny = SIZE; hitEdge = true; }
+      const candidate = { x: nx, y: ny };
+      if (!escaping && this.hitsOwnTrail(this.pos, candidate)) {
+        this.pos = candidate; this.dead = true; playTone("danger"); announce("碰到了自己的轨迹，游戏结束"); return;
+      }
+      this.trailLength += length(sub(candidate, this.pos));
+      if (!escaping && this.trailLength >= cfg.firstGrace &&
+          (hitEdge || this.nearPainted(candidate, cfg.contactGap))) {
+        this.pos = candidate;
+        this.closeLoop(this.bound.project(this.pos));
+        return;
+      }
+      let moved = candidate;
+      if (!escaping && !hitEdge && this.nearPainted(candidate, cfg.blockRadius)) {
+        const slideY = { x: this.pos.x, y: ny }, slideX = { x: nx, y: this.pos.y };
+        if (!this.nearPainted(slideY, cfg.blockRadius)) moved = slideY;
+        else if (!this.nearPainted(slideX, cfg.blockRadius)) moved = slideX;
+        else moved = this.pos;
+      }
+      if (!escaping && !same(dirBefore, this.dir)) this.appendTrail(this.pos, true);
+      this.pos = moved;
+      this.appendTrail(this.pos);
+    }
+    closeLoop(sB) {
+      this.pos = this.bound.pointAt(sB);
+      this.appendTrail(this.pos, true);
+      const { poly, loop } = this.bound.capture(this.sAtDive, sB, this.trail);
+      if (poly.length >= 3 && Math.abs(shoelace(poly)) >= cfg.minArea) {
+        this.bound.apply(loop);
+        this.paint.addPolygon(poly, this.trail);
+        this.s = 0;
+      } else this.s = sB;
+      const tangent = this.bound.tangentAt(this.s), projection = dot(this.dir, tangent);
+      if (Math.abs(projection) >= .15) this.sign = projection > 0 ? 1 : -1;
+      else {
+        const keyTangent = dot(this.keys || { x: 0, y: 0 }, tangent);
+        if (keyTangent) this.sign = keyTangent > 0 ? 1 : -1;
+        else this.sign = this.signBeforeDive;
+      }
+      this.mode = "frame";
+      this.pos = this.bound.pointAt(this.s);
+      this.dir = mul(tangent, this.sign);
+      this.trail = [];
+      this.trailLength = 0;
+      this.checkWin();
+      playTone("claim");
+      announce(this.won ? "恭喜，围地完成！" : "围地成功");
+    }
+    checkWin() {
+      this.won = this.paint.ratio >= 1 - cfg.winRemain;
+      this.noEntry = !this.hasDivePoint();
+      if (this.won) {
+        const best = Math.max(Number(localStorage.getItem("claim-best") || 0), Math.floor(this.paint.ratio * 100));
+        localStorage.setItem("claim-best", String(best));
+      }
+    }
+    hasDivePoint() {
+      for (let i = 0; i < this.bound.pts.length; i++) {
+        const a = this.bound.pts[i], b = this.bound.pts[(i + 1) % this.bound.pts.length];
+        const len = length(sub(b, a)), samples = Math.max(1, Math.floor(len / 30));
+        const normal = this.bound.inwardNormalOf(i);
+        for (let k = 0; k < samples; k++) {
+          const mid = add(a, mul(sub(b, a), (k + .5) / samples));
+          const p = add(mid, mul(normal, cfg.diveProbe));
+          if (p.x >= 0 && p.x <= SIZE && p.y >= 0 && p.y <= SIZE &&
+              this.paint.isFree(p) && !this.nearPainted(p, cfg.blockRadius)) return true;
+        }
+      }
+      return false;
+    }
+    updateUI() {
+      const percent = Math.floor(this.paint.ratio * 100);
+      $("percent").textContent = String(percent);
+      $("progressBar").style.width = `${Math.min(percent, 100)}%`;
+      $("progressHint").textContent = this.won ? "场地已被你完全掌控" : `再圈出 ${Math.max(0, 96 - percent)}% 的场地即可通关`;
+      $("modeLabel").textContent = this.dead ? "轨迹碰撞" : this.won ? "围地完成" : this.paused ? "已暂停" : this.mode === "field" ? "绘制中" : "边框巡航";
+      $("bestScore").textContent = localStorage.getItem("claim-best") ? `${localStorage.getItem("claim-best")}%` : "—";
+      $("pauseButton").textContent = this.paused ? "继续" : "暂停";
+    }
+  }
+
+  const game = new Game();
+  let accumulator = 0, lastTime = 0, dpr = 1, boardSide = 0, sounds = false, audio = null;
+  function announce(message) { $("announcement").textContent = message; }
+  function playTone(kind) {
+    if (!sounds || !audio) return;
+    const oscillator = audio.createOscillator(), gain = audio.createGain();
+    oscillator.type = "sine";
+    oscillator.frequency.value = kind === "claim" ? 660 : 190;
+    gain.gain.setValueAtTime(.055, audio.currentTime);
+    gain.gain.exponentialRampToValueAtTime(.001, audio.currentTime + (kind === "claim" ? .16 : .28));
+    oscillator.connect(gain); gain.connect(audio.destination);
+    oscillator.start(); oscillator.stop(audio.currentTime + (kind === "claim" ? .16 : .28));
+  }
+  function resize() {
+    const rect = canvas.getBoundingClientRect();
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const width = Math.max(1, Math.round(rect.width * dpr)), height = Math.max(1, Math.round(rect.height * dpr));
+    if (canvas.width !== width || canvas.height !== height) { canvas.width = width; canvas.height = height; }
+    boardSide = Math.min(rect.width, rect.height);
+  }
+  function inputVector() {
+    let x = 0, y = 0;
+    if (held.has("ArrowLeft") || held.has("KeyA")) x--;
+    if (held.has("ArrowRight") || held.has("KeyD")) x++;
+    if (held.has("ArrowUp") || held.has("KeyW")) y--;
+    if (held.has("ArrowDown") || held.has("KeyS")) y++;
+    return { x, y };
+  }
+  function setPaused(paused) {
+    game.paused = paused;
+    if (paused) held.clear();
+    accumulator = 0;
+    game.updateUI();
+  }
+  function handleKeyDown(e) {
+    if (["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "Space"].includes(e.code)) e.preventDefault();
+    if (e.repeat && ["Escape", "KeyR", "Enter"].includes(e.code)) return;
+    if (e.code === "Escape") { setPaused(!game.paused); return; }
+    if (e.code === "KeyR" || ((game.dead || game.won) && e.code === "Enter")) { game.reset(); accumulator = 0; return; }
+    if (["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "KeyA", "KeyD", "KeyW", "KeyS"].includes(e.code) && !game.paused) held.add(e.code);
+  }
+  window.addEventListener("keydown", handleKeyDown);
+  window.addEventListener("keyup", (e) => held.delete(e.code));
+  window.addEventListener("blur", () => { if (!game.paused && !game.dead && !game.won) setPaused(true); });
+  window.addEventListener("focus", () => { lastTime = performance.now(); });
+  window.addEventListener("resize", resize);
+  $("restartButton").addEventListener("click", () => game.reset());
+  $("pauseButton").addEventListener("click", () => setPaused(!game.paused));
+  $("soundButton").addEventListener("click", () => {
+    sounds = !sounds;
+    $("soundLabel").textContent = sounds ? "音效开启" : "音效关闭";
+    $("soundButton").setAttribute("aria-label", sounds ? "关闭音效" : "开启音效");
+    // Audio is intentionally opt-in. The game remains silent until an interaction enables it.
+    if (sounds && !audio) {
+      const AudioContextType = window.AudioContext || window.webkitAudioContext;
+      if (AudioContextType) audio = new AudioContextType();
+      else { sounds = false; $("soundLabel").textContent = "音效不可用"; }
+    }
+  });
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden && !game.paused && !game.dead && !game.won) setPaused(true);
+    lastTime = performance.now();
+  });
+  for (const button of document.querySelectorAll("[data-key]")) {
+    const code = button.dataset.key;
+    button.addEventListener("pointerdown", (e) => { e.preventDefault(); button.setPointerCapture(e.pointerId); if (!game.paused) held.add(code); });
+    const release = () => held.delete(code);
+    button.addEventListener("pointerup", release);
+    button.addEventListener("pointercancel", release);
+    button.addEventListener("lostpointercapture", release);
+  }
+
+  function drawPolyline(points, closed = false) {
+    if (points.length < 2) return;
+    ctx.beginPath(); ctx.moveTo(points[0].x, points[0].y);
+    for (let i = 1; i < points.length; i++) ctx.lineTo(points[i].x, points[i].y);
+    if (closed) ctx.closePath();
+  }
+  function draw() {
+    resize();
+    const scale = canvas.width / SIZE;
+    ctx.setTransform(scale, 0, 0, scale, 0, 0);
+    ctx.fillStyle = "#0b1118";
+    ctx.fillRect(0, 0, SIZE, SIZE);
+    const fill = ctx.createLinearGradient(0, 0, SIZE, SIZE);
+    fill.addColorStop(0, "#17232e"); fill.addColorStop(1, "#101820");
+    ctx.fillStyle = fill; ctx.fillRect(0, 0, SIZE, SIZE);
+    ctx.strokeStyle = "rgba(125,161,182,.045)"; ctx.lineWidth = 1;
+    ctx.beginPath();
+    for (let i = 45; i < SIZE; i += 45) { ctx.moveTo(i, 0); ctx.lineTo(i, SIZE); ctx.moveTo(0, i); ctx.lineTo(SIZE, i); }
+    ctx.stroke();
+    for (const shape of game.paint.shapes) {
+      drawPolyline(shape, true);
+      ctx.fillStyle = "rgba(32,112,126,.86)";
+      ctx.fill();
+      ctx.strokeStyle = "rgba(127,225,242,.27)"; ctx.lineWidth = 1; ctx.stroke();
+    }
+    drawPolyline(game.bound.pts, true);
+    ctx.strokeStyle = "rgba(147,171,190,.28)"; ctx.lineWidth = 5; ctx.stroke();
+    ctx.strokeStyle = "#9cabb8"; ctx.lineWidth = 1.4; ctx.stroke();
+    for (const seg of game.scanner.segments) {
+      ctx.beginPath(); ctx.moveTo(seg.a.x, seg.a.y); ctx.lineTo(seg.b.x, seg.b.y);
+      ctx.strokeStyle = "rgba(255,82,59,.20)"; ctx.lineWidth = 13; ctx.stroke();
+      ctx.strokeStyle = "rgba(255,105,77,.45)"; ctx.lineWidth = 4; ctx.stroke();
+      ctx.strokeStyle = "#ff886b"; ctx.lineWidth = 1.4; ctx.stroke();
+    }
+    if (game.mode === "field" && game.trail.length > 1) {
+      drawPolyline(game.trail);
+      ctx.strokeStyle = "rgba(83,211,235,.25)"; ctx.lineWidth = 8; ctx.lineCap = "round"; ctx.lineJoin = "round"; ctx.stroke();
+      ctx.strokeStyle = "#78e8f4"; ctx.lineWidth = 2; ctx.stroke();
+    }
+    const glow = ctx.createRadialGradient(game.pos.x, game.pos.y, 1, game.pos.x, game.pos.y, 27);
+    glow.addColorStop(0, "rgba(110,225,247,.38)"); glow.addColorStop(1, "rgba(110,225,247,0)");
+    ctx.fillStyle = glow; ctx.beginPath(); ctx.arc(game.pos.x, game.pos.y, 27, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = "#e9fcff"; ctx.strokeStyle = "#72deef"; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.arc(game.pos.x, game.pos.y, DOT, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = "rgba(216,235,245,.78)"; ctx.font = "500 18px 'DM Mono', monospace";
+    ctx.fillText(`CLAIMED ${String(Math.floor(game.paint.ratio * 100)).padStart(2, "0")}%`, 22, 32);
+    ctx.font = "12px 'DM Mono', monospace"; ctx.fillStyle = "rgba(163,181,194,.58)";
+    ctx.textAlign = "right"; ctx.fillText(game.mode === "field" ? "DRAWING" : "FRAME", SIZE - 22, 32); ctx.textAlign = "left";
+    if (game.paused || game.dead || game.won || game.noEntry) drawOverlay();
+  }
+  function drawOverlay() {
+    ctx.fillStyle = "rgba(5,9,13,.76)"; ctx.fillRect(0, 0, SIZE, SIZE);
+    let title, hint;
+    if (game.dead) { title = "轨迹碰撞"; hint = "碰到了自己的轨迹或扫描线 · 按 Enter / R 重开"; }
+    else if (game.won) { title = "围地完成"; hint = "场地已属于你 · 按 Enter / R 再来一局"; }
+    else if (game.noEntry) { title = "无处可入"; hint = "边框已被围死 · 按 R 重新开始"; }
+    else if (game.paused) { title = "已暂停"; hint = "按 Esc 或「继续」恢复游戏"; }
+    else return;
+    ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.fillStyle = "#edf8fb"; ctx.font = "700 36px 'Noto Sans SC', sans-serif";
+    ctx.fillText(title, SIZE / 2, SIZE / 2 - 18);
+    ctx.fillStyle = "#a8bac7"; ctx.font = "15px 'Noto Sans SC', sans-serif";
+    ctx.fillText(hint, SIZE / 2, SIZE / 2 + 25);
+    ctx.textAlign = "left"; ctx.textBaseline = "alphabetic";
+  }
+  function frame(now) {
+    if (!lastTime) lastTime = now;
+    const dt = Math.min(Math.max((now - lastTime) / 1000, 0), MAX_DT);
+    lastTime = now;
+    if (!game.paused && !game.dead && !game.won) {
+      accumulator += dt;
+      let guard = 0;
+      while (accumulator >= STEP && guard++ < 480) { game.step(STEP, inputVector()); accumulator -= STEP; }
+    } else accumulator = 0;
+    game.updateUI();
+    draw();
+    requestAnimationFrame(frame);
+  }
+  resize();
+  requestAnimationFrame(frame);
+})();
+
+  </script>
+</body>
+</html>

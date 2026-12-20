@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Code Width="1024" Height="1024">
+  <C><![CDATA[const _r = new Uint16Array(W * H);
+const _g = new Uint16Array(W * H);
+const _b = new Uint16Array(W * H);
+_r.fill(256);
+_g.fill(256);
+_b.fill(256);
+
+const rand = n => Math.floor(Math.random() * n);
+function memoize(cache, x, y) {
+  const path = [];
+  let value;
+  while (true) {
+    const index = x * H + y;
+    if (cache[index] !== 256) {
+      value = cache[index];
+      break;
+    }
+    if (rand(999) === 0) {
+      value = rand(256);
+      cache[index] = value;
+      break;
+    }
+    path.push(index);
+    x = (x + rand(2)) % W;
+    y = (y + rand(2)) % H;
+  }
+  for (let i = path.length - 1; i >= 0; i--) cache[path[i]] = value;
+  return value;
+}]]></C>
+  <R><![CDATA[return memoize(_r, x, y);]]></R>
+  <G><![CDATA[return memoize(_g, x, y);]]></G>
+  <B><![CDATA[return memoize(_b, x, y);]]></B>
+</Code>

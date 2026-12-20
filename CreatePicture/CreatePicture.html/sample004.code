@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Code Width="1024" Height="1024">
+  <C><![CDATA[const rand = () => Math.random();
+let _r = 0;
+let _g = 0;
+let _b = 0;]]></C>
+  <R><![CDATA[_r += rand();
+const l = Math.trunc(_r) % 512;
+return l > 255 ? 511 - l : l;]]></R>
+  <G><![CDATA[_g += rand();
+const l = Math.trunc(_g) % 512;
+return l > 255 ? 511 - l : l;]]></G>
+  <B><![CDATA[_b += rand();
+const l = Math.trunc(_b) % 512;
+return l > 255 ? 511 - l : l;]]></B>
+</Code>
